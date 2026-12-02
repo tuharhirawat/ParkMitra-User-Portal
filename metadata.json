@@ -1,0 +1,6 @@
+{
+  "name": "Park Mitra",
+  "description": "Find safe, affordable parking or earn by sharing your unused space. Park Mitra connects travelers with local parking hosts across India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
