@@ -87,6 +87,10 @@ const MapWithSearch = forwardRef<MapWithSearchHandle, MapWithSearchProps>(
           (predictions, status) => {
             setLoading(false);
 
+            if (status === "OVER_QUERY_LIMIT") {
+              window.dispatchEvent(new CustomEvent("gmp-quota-exceeded"));
+            }
+
             if (status !== "OK" || !predictions) {
               setSuggestions([]);
               return;
@@ -110,6 +114,9 @@ const MapWithSearch = forwardRef<MapWithSearchHandle, MapWithSearchProps>(
           fields: ["geometry", "formatted_address"],
         },
         (place, status) => {
+          if (status === "OVER_QUERY_LIMIT") {
+            window.dispatchEvent(new CustomEvent("gmp-quota-exceeded"));
+          }
           if (status !== "OK" || !place?.geometry) return;
 
           const lat = place.geometry.location!.lat();
@@ -142,6 +149,9 @@ const MapWithSearch = forwardRef<MapWithSearchHandle, MapWithSearchProps>(
       const geocoder = new google.maps.Geocoder();
 
       geocoder.geocode({ location: newPos }, (results, status) => {
+        if (status === "OVER_QUERY_LIMIT") {
+          window.dispatchEvent(new CustomEvent("gmp-quota-exceeded"));
+        }
         if (status === "OK" && results?.[0]) {
           const address = results[0].formatted_address;
 
@@ -232,6 +242,10 @@ const MapWithSearch = forwardRef<MapWithSearchHandle, MapWithSearchProps>(
     geocoder.geocode({ location: newPos }, (results, status) => {
       setLoadingLocation(false);
       onLoadingChange?.(false);
+
+      if (status === "OVER_QUERY_LIMIT") {
+        window.dispatchEvent(new CustomEvent("gmp-quota-exceeded"));
+      }
 
       if (status === "OK" && results?.length) {
         const address = results[0].formatted_address;

@@ -47,3 +47,8 @@ export type ParkingSpaceDetails = {
   available: boolean;
   timezone: string;
 }
+
+export type ParkingSpaceStats = {
+  activeSpaces: number;
+  activeCities: number | null;
+}

@@ -1,4 +1,5 @@
 import HeroSection from "@/components/HeroSection";
+import PromotionalBannerCarousel from "@/components/PromotionalBannerCarousel";
 import HowItWorks from "@/components/HowItWorks";
 import FeaturesSection from "@/components/FeaturesSection";
 import CTASection from "@/components/CTASection";
@@ -6,6 +7,7 @@ import CTASection from "@/components/CTASection";
 const Index = () => (
   <div className="min-h-screen">
     <HeroSection />
+    <PromotionalBannerCarousel />
     <HowItWorks />
     <FeaturesSection />
     <CTASection />

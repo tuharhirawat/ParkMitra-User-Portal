@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import ParkingCard from "@/components/ParkingCard";
 import { Button } from "@/components/ui/button";
 import { MapPin, SlidersHorizontal, X } from "lucide-react";
@@ -15,8 +16,11 @@ import {
 import { VehicleType, VEHICLE_TYPE_META } from "@/enums/vehicleTypeEnum";
 
 const SpaceSearchDashboard = () => {
-  const [query, setQuery] = useState("");
-  const [searchInput, setSearchInput] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
+  const prevUrlQueryRef = useRef(urlQuery);
+  const [query, setQuery] = useState(urlQuery);
+  const [searchInput, setSearchInput] = useState(urlQuery);
   const [selectedVehicle, setSelectedVehicle] = useState<VehicleType | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [userLocation, setUserLocation] =
@@ -76,13 +80,34 @@ const SpaceSearchDashboard = () => {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setQuery(searchInput);
+    if (prevUrlQueryRef.current !== urlQuery) {
+      prevUrlQueryRef.current = urlQuery;
+      setSearchInput(urlQuery);
+      setQuery(urlQuery);
       setPage(1);
+    }
+  }, [urlQuery]);
+
+  useEffect(() => {
+    if (searchInput === query) return;
+
+    const timer = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      setQuery(trimmed);
+      setPage(1);
+      prevUrlQueryRef.current = trimmed;
+
+      const nextParams = new URLSearchParams(searchParams);
+      if (trimmed) {
+        nextParams.set("q", trimmed);
+      } else {
+        nextParams.delete("q");
+      }
+      setSearchParams(nextParams, { replace: true });
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, query, searchParams, setSearchParams]);
 
   const {
     data,
@@ -126,10 +151,16 @@ const SpaceSearchDashboard = () => {
               />
               {searchInput && (
                 <button
+                  type="button"
+                  aria-label="Clear search"
                   onClick={() => {
                     setSearchInput("");
                     setQuery("");
                     setPage(1);
+                    prevUrlQueryRef.current = "";
+                    const nextParams = new URLSearchParams(searchParams);
+                    nextParams.delete("q");
+                    setSearchParams(nextParams, { replace: true });
                   }}
                 >
                   <X className="w-4 h-4 text-muted-foreground" />

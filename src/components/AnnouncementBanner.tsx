@@ -1,75 +1,125 @@
-import { X, AlertTriangle } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { X, AlertTriangle, ArrowRight } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { useAuth } from "@/hooks/use-auth";
+import { useActiveBanners } from "@/hooks/useActiveBanners";
+import { resolveSafeBannerLink } from "@/lib/bannerSafety";
 
-const announcement = {
-  enabled: false,
-  message:
-    "We will undergo scheduled maintenance Sunday 2:00-3:00 AM IST. During this period bookings and payments may be temporarily unavailable.",
-};
+function readDismissedFromStorage(key: string): boolean {
+  try {
+    return sessionStorage.getItem(key) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function writeDismissedToStorage(key: string): void {
+  try {
+    sessionStorage.setItem(key, "true");
+  } catch {
+    // Ignore storage errors (e.g. private browsing / restricted storage)
+  }
+}
 
 const AnnouncementBanner = () => {
   const { user } = useAuth();
-  const [hidden, setHidden] = useState(true);
+  const { maintenanceBanners } = useActiveBanners();
+  const [localDismissedIds, setLocalDismissedIds] = useState<string[]>([]);
+
+  const userScope = user?.userId || "guest";
 
   useEffect(() => {
-    if (!announcement.enabled) return;
+    setLocalDismissedIds([]);
+  }, [userScope]);
 
-    const key = user
-      ? `banner-dismissed-${user.userId}`
-      : "banner-dismissed-guest";
+  const activeBanner = maintenanceBanners.find((banner) => {
+    if (localDismissedIds.includes(banner.id)) {
+      return false;
+    }
+    const storageKey = `banner-dismissed-${userScope}-${banner.id}`;
+    return !readDismissedFromStorage(storageKey);
+  });
 
-    const dismissed = sessionStorage.getItem(key);
+  const handleClose = useCallback(
+    (bannerId: string) => {
+      const storageKey = `banner-dismissed-${userScope}-${bannerId}`;
+      writeDismissedToStorage(storageKey);
+      setLocalDismissedIds((prev) =>
+        prev.includes(bannerId) ? prev : [...prev, bannerId],
+      );
+    },
+    [userScope],
+  );
 
-    setHidden(!!dismissed);
-  }, [user]);
+  if (!activeBanner) {
+    return null;
+  }
 
-  const handleClose = () => {
-    const key = user
-      ? `banner-dismissed-${user.userId}`
-      : "banner-dismissed-guest";
-
-    sessionStorage.setItem(key, "true");
-    setHidden(true);
-  };
+  const safeLink = resolveSafeBannerLink(activeBanner.linkUrl);
 
   return (
-    <AnimatePresence>
-      {!hidden && announcement.enabled && (
+    <div
+      role="status"
+      aria-live="polite"
+      className="w-full max-w-3xl mx-auto"
+    >
+      <AnimatePresence mode="wait">
         <motion.div
-          initial={{ opacity: 0, y: -20 }}
+          key={activeBanner.id}
+          initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.35 }}
-          className="w-full max-w-[92%] sm:max-w-[90%] md:max-w-3xl lg:max-w-5xl"
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.25 }}
+          className="relative rounded-xl sm:rounded-2xl border border-white/20 bg-black/55 backdrop-blur-xl shadow-lg px-3 py-2.5 sm:px-5 sm:py-3"
         >
-          <div className="relative rounded-[28px] border border-white/20 bg-white/10
-              backdrop-blur-xl shadow-2xl px-4 sm:px-6 py-4"
-            >
-            <div className="flex items-start gap-4 pr-10">
-
-              <div className="hidden sm:flex p-3 rounded-2xl bg-amber-400/10 shrink-0">
-                <AlertTriangle className="w-6 h-6 text-amber-300" />
-              </div>
-
-              <div className="flex-1 text-left">
-                <p className="text-sm sm:text-base text-primary-foreground/90 leading-relaxed">
-                  {announcement.message}
-                </p>
-              </div>
+          <div className="flex items-start sm:items-center gap-2 sm:gap-3 pr-9 sm:pr-10">
+            <div className="flex p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-amber-400/15 shrink-0 mt-0.5 sm:mt-0">
+              <AlertTriangle
+                className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300"
+                aria-hidden="true"
+              />
             </div>
 
-            <button
-              onClick={handleClose}
-              className="absolute top-4 right-4 text-primary-foreground/70 hover:text-primary-foreground transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex-1 min-w-0 text-left flex flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:gap-x-3 sm:gap-y-1">
+              <p className="text-xs sm:text-sm text-white/95 leading-snug break-words">
+                {activeBanner.title}
+              </p>
+
+              {safeLink &&
+                (safeLink.kind === "internal" ? (
+                  <Link
+                    to={safeLink.to}
+                    className="inline-flex items-center gap-1 min-h-[32px] py-0.5 sm:min-h-[36px] sm:py-1 text-xs sm:text-sm font-medium text-accent underline underline-offset-4 hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md whitespace-nowrap"
+                  >
+                    Learn more
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <a
+                    href={safeLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 min-h-[32px] py-0.5 sm:min-h-[36px] sm:py-1 text-xs sm:text-sm font-medium text-accent underline underline-offset-4 hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md whitespace-nowrap"
+                  >
+                    Learn more
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                ))}
+            </div>
           </div>
+
+          <button
+            type="button"
+            aria-label="Dismiss notice"
+            onClick={() => handleClose(activeBanner.id)}
+            className="absolute top-1 right-1 sm:top-1/2 sm:-translate-y-1/2 sm:right-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+          </button>
         </motion.div>
-      )}
-    </AnimatePresence>
+      </AnimatePresence>
+    </div>
   );
 };
 

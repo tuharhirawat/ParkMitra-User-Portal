@@ -2,7 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import api from "@/services/api";
 import type { Paginated } from "@/types/pagination";
 import type { VehicleType } from "@/enums/vehicleTypeEnum";
-import type { ParkingSpaceSearchDashboardSummary, ParkingSpaceDetails } from "@/types/spaceDetails";
+import type {
+  ParkingSpaceSearchDashboardSummary,
+  ParkingSpaceDetails,
+  ParkingSpaceStats,
+} from "@/types/spaceDetails";
 
 export const DEFAULT_TIMEZONE = "Asia/Kolkata";
 
@@ -54,3 +58,42 @@ export const useParkingSpaceDetails = (id?: string) => {
     enabled: !!id,
   });
 };
+
+export const useParkingSpaceStats = () =>
+  useQuery<ParkingSpaceStats>({
+    queryKey: ["parking-space-stats"],
+    queryFn: async () => {
+      try {
+        const { data } = await api.get<{
+          activeSpaces: number;
+          activeCities: number;
+        }>("/ParkingSpace/stats");
+
+        if (
+          typeof data?.activeSpaces === "number" &&
+          typeof data?.activeCities === "number"
+        ) {
+          return {
+            activeSpaces: data.activeSpaces,
+            activeCities: data.activeCities,
+          };
+        }
+      } catch {
+        // Fallback below if /ParkingSpace/Stats is not deployed yet
+      }
+
+      const { data: searchFallback } = await api.get<
+        Paginated<ParkingSpaceSearchDashboardSummary>
+      >("/ParkingSpace/Search", {
+        params: { page: 1 },
+      });
+
+      return {
+        activeSpaces: searchFallback.totalCount ?? 0,
+        activeCities: null,
+      };
+    },
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
