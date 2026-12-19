@@ -11,6 +11,7 @@ import api from "@/services/api";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { useParkingSpaceDetails } from "@/hooks/useParkingSpaces";
+import { usePricePreview } from "@/hooks/usePricePreview";
 import ApproximateLocationMap from "@/components/ApproximateLocationMap";
 import ReviewsList from "@/components/ReviewsList";
 import AuthRequiredModal from "@/components/AuthRequiredModal";
@@ -80,6 +81,41 @@ const SpaceDetail = () => {
 
   const [debouncedStartTime, setDebouncedStartTime] = useState(startTime);
   const [debouncedDuration, setDebouncedDuration] = useState(duration);
+
+  const pricePreviewTimeRange =
+    space && selectedDate && !bookingClosedToday
+      ? getBookingTimeRange(
+          selectedDate,
+          isFullDay,
+          startTime,
+          duration,
+          space.timezone,
+        )
+      : null;
+
+  const {
+    preview: pricePreview,
+    isLoading: pricePreviewLoading,
+    hasError: pricePreviewError,
+  } = usePricePreview({
+    spaceId: space?.id,
+    date: selectedDate ? format(selectedDate, "yyyy-MM-dd") : null,
+    startTime: pricePreviewTimeRange
+      ? formatTimeForDB(pricePreviewTimeRange.startTime)
+      : null,
+    endTime: pricePreviewTimeRange
+      ? formatTimeForDB(pricePreviewTimeRange.endTime)
+      : null,
+    isFullDay,
+    enabled: Boolean(
+      space?.id &&
+        selectedDate &&
+        !bookingClosedToday &&
+        (isFullDay ||
+          !isTodayInTimezone(selectedDate, space.timezone) ||
+          !isPastTime(selectedDate, startTime, space.timezone)),
+    ),
+  });
 
   const filteredVehicleSlots = slots.filter(s => s.vehicle_type === selectedVehicle);
 
@@ -272,6 +308,10 @@ const SpaceDetail = () => {
       return;
     }
     if (!validateBooking()) return;
+    if (!pricePreview || pricePreviewLoading || pricePreviewError) {
+      toast.error("Price is currently unavailable");
+      return;
+    }
     if (!isFullDay && selectedDate && isPastTime(selectedDate, startTime, space.timezone)) {
       toast.error("Selected time is no longer valid");
       setBooking(false);
@@ -403,6 +443,9 @@ const SpaceDetail = () => {
     !selectedVehicleId ||
     selectedVehicleBooked ||
     isSlotUnavailable ||
+    pricePreviewLoading ||
+    pricePreviewError ||
+    !pricePreview ||
     (filteredVehicleSlots.length > 0 && !selectedSlotId);
 
   return (
@@ -648,13 +691,14 @@ const SpaceDetail = () => {
                 />
 
                 <BookingPriceSummary
-                  space={space}
+                  hasDate={Boolean(selectedDate && !bookingClosedToday)}
                   isFullDay={isFullDay}
-                  selectedDate={selectedDate}
-                  effectiveHours={effectiveHours}
+                  preview={pricePreview}
+                  isLoading={pricePreviewLoading}
+                  hasError={pricePreviewError}
                 />
 
-                <Button className="w-full rounded-xl gap-2" size="lg"
+                <Button className="w-full rounded-xl gap-2 min-h-[44px]" size="lg"
                   disabled={isBookingDisabled}
                   onClick={handleBookNow}
                 >
@@ -665,7 +709,13 @@ const SpaceDetail = () => {
                       ? "Unavailable"
                       : booking
                         ? "Processing..."
-                        : "Pay & Book Now"
+                        : pricePreviewError
+                          ? "Price unavailable"
+                          : pricePreviewLoading
+                            ? "Calculating price..."
+                            : pricePreview
+                              ? `Pay & Book Now (₹${Number(pricePreview.totalPayable).toLocaleString("en-IN", { maximumFractionDigits: 2 })})`
+                              : "Pay & Book Now"
                   }
                 </Button>
               </div>

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
+import { getLoginRoute } from "@/config/authConfig";
 import { isSafeRedirect, withRedirect } from "@/lib/redirect";
 
 export default function AuthCallback() {
@@ -8,11 +9,27 @@ export default function AuthCallback() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
+  const callbackError = (
+    searchParams.get("message") ||
+    searchParams.get("errorMessage") ||
+    searchParams.get("error_description") ||
+    searchParams.get("error") ||
+    ""
+  ).trim();
+
   useEffect(() => {
+    if (callbackError) {
+      navigate(getLoginRoute(), {
+        replace: true,
+        state: { authError: callbackError },
+      });
+      return;
+    }
+
     if (loading) return;
 
     if (!user) {
-      navigate("/login", { replace: true });
+      navigate(getLoginRoute(), { replace: true });
       return;
     }
 
@@ -24,7 +41,7 @@ export default function AuthCallback() {
     } else {
       navigate(redirectTo ?? "/", { replace: true });
     }
-  }, [loading, user, navigate, searchParams]);
+  }, [loading, user, navigate, searchParams, callbackError]);
 
   return <div>Signing you in...</div>;
 }

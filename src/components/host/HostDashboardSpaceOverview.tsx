@@ -5,10 +5,22 @@ import {
   Star,
   IndianRupee,
   CalendarClock,
-  ParkingCircle
+  ParkingCircle,
+  ShieldAlert,
+  Info,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import api from "@/services/api";
 import { Space, ParkingSlot } from "@/types/host";
@@ -20,12 +32,15 @@ import HostSpaceOverviewEarningsTab from "@/components/host/tabs/HostSpaceOvervi
 import HostSpaceOverviewAnalyticsTab from "@/components/host/tabs/HostSpaceOverviewAnalyticsTab";
 import HostSpaceOverviewBookingsTab from "@/components/host/tabs/HostSpaceOverviewBookingsTab";
 import HostSpaceOverviewTab from "@/components/host/tabs/HostSpaceOverviewTab";
+import HostPayoutsTab from "@/components/host/payouts/PayoutsTab";
+import { useHostPayoutSummary } from "@/hooks/useHostPayout";
 import { VehicleType } from "@/enums/vehicleTypeEnum";
 
 interface SpaceOverviewProps {
   space: Space;
   onBack: () => void;
   onChanged: () => void;
+  onOpenPayoutAccountForm?: () => void;
 }
 
 const SECTIONS = [
@@ -33,16 +48,30 @@ const SECTIONS = [
   { id: "bookings", label: "Bookings" },
   { id: "images", label: "Images" },
   { id: "earnings", label: "Earnings" },
+  { id: "payouts", label: "Payouts" },
   { id: "analytics", label: "Analytics" },
   { id: "reviews", label: "Reviews" },
 ] as const;
 
-const HostDashboardSpaceOverview = ({ space, onBack, onChanged }: SpaceOverviewProps) => {
+const HostDashboardSpaceOverview = ({
+  space,
+  onBack,
+  onChanged,
+  onOpenPayoutAccountForm,
+}: SpaceOverviewProps) => {
   const [activeSection, setActiveSection] = useState<string>("overview");
   const [managingSlotsOpen, setManagingSlotsOpen] = useState(false);
   const [editingSpace, setEditingSpace] = useState<Space | null>(null);
   const [available, setAvailable] = useState(space.available);
+  const [togglingAvailability, setTogglingAvailability] = useState(false);
+  const [adminDisabledMessage, setAdminDisabledMessage] = useState<string | null>(null);
   const [slots, setSlots] = useState<ParkingSlot[]>([]);
+  const payoutSummaryQuery = useHostPayoutSummary(true);
+  const supportEmail = payoutSummaryQuery.data?.supportEmail ?? null;
+
+  useEffect(() => {
+    setAvailable(space.available);
+  }, [space.available]);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,14 +100,43 @@ const HostDashboardSpaceOverview = ({ space, onBack, onChanged }: SpaceOverviewP
   );
 
   const handleToggleAvailability = async (value: boolean) => {
+    if (togglingAvailability) return;
+    setTogglingAvailability(true);
     setAvailable(value);
+
     try {
-      await api.patch(`/Host/availability/update/space/${space.id}`, { available: value });
+      const response = await api.patch(`/Host/availability/update/space/${space.id}`, {
+        available: value,
+      });
+      if (
+        response?.data?.success === false &&
+        (response.data?.errorCode === "DISABLED_BY_ADMIN" ||
+          response.data?.error === "DISABLED_BY_ADMIN")
+      ) {
+        setAvailable(false);
+        setAdminDisabledMessage(
+          typeof response.data?.message === "string" && response.data.message.trim()
+            ? response.data.message.trim()
+            : "This space has been disabled by an administrator.",
+        );
+        return;
+      }
+
       toast.success(value ? "Space enabled" : "Space disabled");
       onChanged();
-    } catch {
-      toast.error("Failed to update availability");
-      setAvailable(!value);
+    } catch (error: unknown) {
+      const data = (error as { response?: { data?: { errorCode?: string; error?: string; message?: string } } })?.response?.data;
+      const code = data?.errorCode || data?.error;
+      const message = data?.message || "Failed to update availability";
+      if (code === "DISABLED_BY_ADMIN") {
+        setAvailable(false);
+        setAdminDisabledMessage(message);
+      } else {
+        setAvailable(!value);
+        toast.error(message);
+      }
+    } finally {
+      setTogglingAvailability(false);
     }
   };
 
@@ -110,13 +168,23 @@ const HostDashboardSpaceOverview = ({ space, onBack, onChanged }: SpaceOverviewP
         </div>
         <div className="flex items-center gap-3">
           <span className="text-sm text-muted-foreground">{available ? "Enabled" : "Disabled"}</span>
-          <Switch checked={available} onCheckedChange={handleToggleAvailability} />
+          <Switch
+            checked={available}
+            onCheckedChange={handleToggleAvailability}
+            disabled={togglingAvailability}
+            aria-label="Toggle space availability"
+          />
         </div>
       </div>
 
       {/* Quick stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard icon={<IndianRupee className="w-4 h-4" />} label="Earnings" value={`₹${Number(space.earnings).toLocaleString("en-IN")}`} />
+        <StatCard
+          icon={<IndianRupee className="w-4 h-4" />}
+          label="Potential earnings"
+          value={`₹${Number(space.earnings).toLocaleString("en-IN")}`}
+          tooltip="Your potential share after ParkMitra's commission. Cancelled bookings are not included. This is the amount that goes into your payouts."
+        />
         <StatCard icon={<CalendarClock className="w-4 h-4" />} label="Bookings" value={String(space.totalBookings)} />
         <StatCard icon={<ParkingCircle className="w-4 h-4" />} label="Active now" value={String(space.activeNow)} />
         <StatCard
@@ -130,7 +198,7 @@ const HostDashboardSpaceOverview = ({ space, onBack, onChanged }: SpaceOverviewP
       <Tabs value={activeSection} onValueChange={setActiveSection}>
         <TabsList className="w-full justify-start overflow-x-auto flex-nowrap h-auto p-1">
           {SECTIONS.map((s) => (
-            <TabsTrigger key={s.id} value={s.id} className="whitespace-nowrap">
+            <TabsTrigger key={s.id} value={s.id} className="whitespace-nowrap min-h-[40px]">
               {s.label}
             </TabsTrigger>
           ))}
@@ -169,6 +237,13 @@ const HostDashboardSpaceOverview = ({ space, onBack, onChanged }: SpaceOverviewP
           />
         </TabsContent>
 
+        {/* Payouts */}
+        <TabsContent value="payouts" className="pt-4 space-y-4">
+          <HostPayoutsTab
+            onOpenAccountForm={onOpenPayoutAccountForm ?? (() => {})}
+          />
+        </TabsContent>
+
         {/* Analytics */}
         <TabsContent value="analytics" className="pt-4 space-y-4">
           <HostSpaceOverviewAnalyticsTab
@@ -200,15 +275,83 @@ const HostDashboardSpaceOverview = ({ space, onBack, onChanged }: SpaceOverviewP
           setEditingSpace(null);
           onChanged();
         }} />
+
+      <Dialog
+        open={Boolean(adminDisabledMessage)}
+        onOpenChange={(open) => {
+          if (!open) setAdminDisabledMessage(null);
+        }}
+      >
+        <DialogContent className="w-[calc(100%-1rem)] max-w-md rounded-2xl p-4 sm:p-6">
+          <DialogHeader className="space-y-2 text-left">
+            <DialogTitle className="font-display text-lg flex items-center gap-2">
+              <ShieldAlert className="w-5 h-5 text-destructive shrink-0" aria-hidden="true" />
+              Space disabled by admin
+            </DialogTitle>
+            <DialogDescription className="text-sm text-foreground pt-1">
+              {adminDisabledMessage}
+            </DialogDescription>
+          </DialogHeader>
+
+          {supportEmail && (
+            <p className="text-sm text-muted-foreground">
+              Need help? Contact support at{" "}
+              <a
+                href={`mailto:${supportEmail}`}
+                className="font-medium text-primary underline underline-offset-4 hover:text-primary/80 break-all"
+              >
+                {supportEmail}
+              </a>
+              .
+            </p>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              onClick={() => setAdminDisabledMessage(null)}
+              className="w-full sm:w-auto min-h-[44px]"
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
 
-const StatCard = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
+const StatCard = ({
+  icon,
+  label,
+  value,
+  tooltip,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  tooltip?: string;
+}) => (
   <div className="bg-card rounded-2xl p-4 card-shadow space-y-1">
     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
       {icon}
-      {label}
+      <span>{label}</span>
+      {tooltip && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label={`About ${label.toLowerCase()}`}
+              className="text-muted-foreground hover:text-foreground inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Info className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs text-xs leading-relaxed">
+            {tooltip}
+          </TooltipContent>
+        </Tooltip>
+      )}
     </span>
     <p className="text-lg font-bold text-foreground">{value}</p>
   </div>

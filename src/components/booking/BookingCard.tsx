@@ -7,7 +7,9 @@ import { displayTime, formatDuration } from "@/lib/time";
 import { openDirections } from "@/lib/maps";
 import { statusConfig } from "@/constants/bookingConstants";
 import {
+  Ban,
   Calendar,
+  CheckCircle2,
   Clock,
   Loader2,
   MapPin,
@@ -19,13 +21,16 @@ import {
   Bike
 } from "lucide-react";
 
+const formatRupees = (n: number) =>
+  `₹${Number(n ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
 interface BookingCardProps {
   booking: Booking;
   showActions: boolean;
   cancelling: string | null;
   handleCancel: (id: string) => void;
   onReschedule: (booking: Booking) => void;
-};
+}
 
 const BookingCard = ({
   booking,
@@ -35,7 +40,28 @@ const BookingCard = ({
   onReschedule
 }: BookingCardProps) => {
   const cfg = statusConfig[booking.computedStatus];
-  const cancelledBooking = booking.status === "Cancelled";
+  const cancelledBooking =
+    booking.computedStatus === "cancelled" ||
+    booking.status?.toLowerCase() === "cancelled";
+
+  const refundMeta =
+    booking.refundStatus === "pending"
+      ? {
+          Icon: Clock,
+          text: `Refund of ${formatRupees(booking.refundAmount ?? 0)} is being processed`,
+          className: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+        }
+      : booking.refundStatus === "refunded"
+        ? {
+            Icon: CheckCircle2,
+            text: `${formatRupees(booking.refundAmount ?? 0)} refunded`,
+            className: "bg-green-500/10 text-green-600 border-green-500/20",
+          }
+        : {
+            Icon: Ban,
+            text: "No refund",
+            className: "bg-muted text-muted-foreground border-border",
+          };
 
   return (
     <div className="flex flex-col gap-4">
@@ -135,6 +161,15 @@ const BookingCard = ({
         )}
       </div>
 
+      {cancelledBooking && (
+        <div>
+          <Badge variant="outline" className={`gap-1.5 ${refundMeta.className}`}>
+            <refundMeta.Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{refundMeta.text}</span>
+          </Badge>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-lg font-bold text-foreground mr-auto">
           ₹{booking.totalPrice}
@@ -180,7 +215,7 @@ const BookingCard = ({
           </>
         )}
 
-        {showActions && !cancelledBooking && (
+        {showActions && !cancelledBooking && booking.computedStatus === "upcoming" && (
           <Button
             variant="destructive"
             size="sm"

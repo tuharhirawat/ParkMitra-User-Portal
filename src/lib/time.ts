@@ -131,3 +131,24 @@ export const getAppToday = (timezone: string = FALLBACK_TIMEZONE): Date => {
 
 export const getCurrentTime = (timezone: string = FALLBACK_TIMEZONE): string =>
   getCurrentDateTimeInTimezone(timezone).time;
+
+// Formats UTC timestamps in IST (dd/MM/yyyy).
+export const formatUtcDateIst = (utcIso: string | null | undefined): string => {
+  if (!utcIso) return "—";
+  const trimmed = utcIso.trim();
+  const parsed = new Date(/(Z|[+-]\d{2}:\d{2})$/i.test(trimmed) ? trimmed : `${trimmed}Z`);
+  if (Number.isNaN(parsed.getTime())) return utcIso;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: FALLBACK_TIMEZONE,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(parsed);
+};
+
+// Plain calendar dates (throughDate, bookingDate) must never undergo timezone conversion.
+export const formatPlainDate = (dateStr: string | null | undefined): string => {
+  if (!dateStr) return "—";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr.trim());
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : dateStr;
+};

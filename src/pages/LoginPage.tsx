@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { Link, useNavigate, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import api from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import { Car, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
@@ -26,10 +27,43 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { refreshUser } = useAuth();
   const redirectTo = useRedirectTarget();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(() => {
+    const stateError = (location.state as { authError?: unknown } | null)?.authError;
+    return typeof stateError === "string" && stateError.trim() ? stateError.trim() : null;
+  });
+
+  useEffect(() => {
+    const stateError = (location.state as { authError?: unknown } | null)?.authError;
+    if (typeof stateError === "string" && stateError.trim()) {
+      setLoginError(stateError.trim());
+    }
+  }, [location.state]);
+
+  useEffect(() => {
+    const urlError = (
+      searchParams.get("message") ||
+      searchParams.get("errorMessage") ||
+      searchParams.get("error_description") ||
+      searchParams.get("error") ||
+      ""
+    ).trim();
+
+    if (urlError) {
+      setLoginError(urlError);
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("message");
+      nextParams.delete("errorMessage");
+      nextParams.delete("error_description");
+      nextParams.delete("error");
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const form = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -38,6 +72,7 @@ const LoginPage = () => {
 
   const onSubmit = async (values: LoginForm) => {
     setLoading(true);
+    setLoginError(null);
     try {
       await api.post("/Auth/Login", {
         email: values.email,
@@ -48,10 +83,12 @@ const LoginPage = () => {
 
       toast.success("Logged in successfully!");
       navigate(redirectTo ?? "/", { replace: true });
-    } catch (error: any) {
-      toast.error(
-        error?.response?.data?.message || "Login failed"
-      );
+    } catch (error: unknown) {
+      const serverMessage =
+        typeof (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message?.trim()
+          : undefined;
+      setLoginError(serverMessage || "Login failed");
     } finally {
       setLoading(false);
     }
@@ -74,6 +111,11 @@ const LoginPage = () => {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
+              {loginError && (
+                <div role="alert" aria-live="assertive">
+                  <ErrorNotice message={loginError} />
+                </div>
+              )}
               {hasEmailAuth() && (
                 <>
                   <FormField

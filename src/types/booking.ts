@@ -32,6 +32,17 @@ export type Booking = {
   slotLabel: string | null;
   hasUsedFreeExtension: boolean;
   freeExtensionMinutesUsed: number;
+  refundAmount?: number | null;
+  refundStatus?: "pending" | "refunded" | null;
+}
+
+export interface CancelPreview {
+  canCancel: boolean;
+  message: string | null;
+  hoursBeforeStart: number;
+  amountPaid: number;
+  refundPercent: number;
+  refundAmount: number;
 }
 
 export type MyBookingsApiResponse = {

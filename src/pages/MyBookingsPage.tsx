@@ -2,7 +2,14 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Filter } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Filter, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,7 +24,7 @@ import { openRazorpayCheckout } from "@/lib/razorpayCheckout";
 import { RescheduleTimeSlot } from "@/viewTypes/bookingUi";
 import { MAX_DAY_MINUTES, BOOKINGS_PAGE_DATA_SIZE } from "@/constants/bookingConstants";
 import { clampDurationToStart, calculateGraceToggle } from "@/lib/bookingHelpers";
-import { Booking, RescheduleConfirmation, MyBookingsApiResponse } from "@/types/booking";
+import { Booking, CancelPreview, RescheduleConfirmation, MyBookingsApiResponse } from "@/types/booking";
 import BookingPagination from "@/components/booking/BookingPagination";
 import { toMinutes, addMinutesToTime, formatTimeForDB, getAppNow } from "@/lib/time";
 import {
@@ -30,6 +37,9 @@ import {
 import BookingCardSkeleton from "@/components/SkeletonLoaders/BookingCardSkeleton";
 import { MySpaceBookingReview } from "@/types/booking";
 
+const formatRupees = (n: number) =>
+  `₹${Number(n ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
 const MyBookingsPage = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -37,6 +47,10 @@ const MyBookingsPage = () => {
   useRazorpayScript();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [cancelBookingId, setCancelBookingId] = useState<string | null>(null);
+  const [cancelPreview, setCancelPreview] = useState<CancelPreview | null>(null);
+  const [cancelPreviewLoading, setCancelPreviewLoading] = useState(false);
+  const [cancelPreviewError, setCancelPreviewError] = useState<string | null>(null);
 
   const [spaceReviews, setSpaceReviews] = useState<Record<string, MySpaceBookingReview>>({});
   const [reviewsLoading, setReviewsLoading] = useState(false);
@@ -227,19 +241,63 @@ const MyBookingsPage = () => {
     prepareRescheduleConfirmation(reduceConfirmation.booking, true);
   };
 
-  const handleCancel = async (id: string) => {
+  const handleOpenCancel = async (id: string) => {
+    setCancelBookingId(id);
+    setCancelPreview(null);
+    setCancelPreviewError(null);
+    setCancelPreviewLoading(true);
+
+    try {
+      const { data } = await api.get<CancelPreview>(`/Booking/CancelPreview/${id}`);
+      setCancelPreview(data);
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        "Could not load cancellation details.";
+      setCancelPreviewError(message);
+    } finally {
+      setCancelPreviewLoading(false);
+    }
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelBookingId) return;
+    const id = cancelBookingId;
     setCancelling(id);
 
     try {
-      await api.post(`/Booking/Cancel/${id}`);
-      toast.success("Booking cancelled");
+      const response = await api.post<{
+        success?: boolean;
+        message?: string;
+        errorCode?: string;
+        refundPercent?: number;
+        refundAmount?: number;
+      }>(`/Booking/Cancel/${id}`);
+
+      const data = response.data;
+      if (data?.success === false) {
+        toast.error(data.message || "Failed to cancel booking");
+        if (data.errorCode === "BOOKING_NOT_CANCELLABLE") {
+          setCancelBookingId(null);
+          await Promise.all([fetchBookings(), fetchCounts()]);
+        }
+        return;
+      }
+
+      toast.success(data?.message || "Booking cancelled");
+      setCancelBookingId(null);
 
       await Promise.all([
         fetchBookings(),
         fetchCounts(),
       ]);
-    } catch {
-      toast.error("Failed to cancel booking");
+    } catch (err: unknown) {
+      const data = (err as { response?: { data?: { message?: string; errorCode?: string } } })?.response?.data;
+      toast.error(data?.message || "Failed to cancel booking");
+      if (data?.errorCode === "BOOKING_NOT_CANCELLABLE") {
+        setCancelBookingId(null);
+        await Promise.all([fetchBookings(), fetchCounts()]);
+      }
     } finally {
       setCancelling(null);
     }
@@ -553,7 +611,7 @@ const MyBookingsPage = () => {
           booking={booking}
           showActions={showActions}
           cancelling={cancelling}
-          handleCancel={handleCancel}
+          handleCancel={handleOpenCancel}
           onReschedule={handleOpenReschedule}
         />
 
@@ -718,6 +776,76 @@ const MyBookingsPage = () => {
           onCancel={() => setReduceConfirmation(null)}
         />
       )}
+
+      {/* Cancel Confirmation Dialog */}
+      <Dialog
+        open={Boolean(cancelBookingId)}
+        onOpenChange={(open) => {
+          if (!open && !cancelling) {
+            setCancelBookingId(null);
+          }
+        }}
+      >
+        <DialogContent className="w-[92vw] max-w-md rounded-2xl p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg">Cancel Booking</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {cancelPreviewLoading ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Checking refund details...</span>
+              </div>
+            ) : cancelPreviewError ? (
+              <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 text-sm text-destructive">
+                {cancelPreviewError}
+              </div>
+            ) : cancelPreview && !cancelPreview.canCancel ? (
+              <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 text-sm text-destructive">
+                {cancelPreview.message || "This booking cannot be cancelled."}
+              </div>
+            ) : cancelPreview ? (
+              <p className="text-sm text-foreground leading-relaxed">
+                {cancelPreview.refundPercent === 0
+                  ? "You will not get a refund for this cancellation."
+                  : `You paid ${formatRupees(cancelPreview.amountPaid)}. If you cancel now you will get ${cancelPreview.refundPercent}% back (${formatRupees(cancelPreview.refundAmount)}).`}
+              </p>
+            ) : null}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={Boolean(cancelling)}
+              onClick={() => setCancelBookingId(null)}
+            >
+              Keep Booking
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={
+                cancelPreviewLoading ||
+                Boolean(cancelPreviewError) ||
+                !cancelPreview?.canCancel ||
+                Boolean(cancelling)
+              }
+              onClick={handleConfirmCancel}
+            >
+              {cancelling ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Cancelling...
+                </>
+              ) : (
+                "Confirm Cancellation"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -47,18 +47,3 @@ export const calculateEffectiveHours = (
 
   return duration / 60;
 };
-
-export const calculateBasePrice = (
-  space: { pricePerHour: number; pricePerDay: number },
-  isFullDay: boolean,
-  selectedDate: Date | undefined,
-  effectiveHours: number,
-  timezone: string
-) => {
-  if (isFullDay) {
-    return selectedDate && isTodayInTimezone(selectedDate, timezone)
-      ? Math.round(space.pricePerHour * effectiveHours)
-      : space.pricePerDay;
-  }
-  return Math.round(space.pricePerHour * effectiveHours);
-};

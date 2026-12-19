@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import api from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import { Loader2, User, Mail, Phone, Lock, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
@@ -26,32 +27,53 @@ const emailSchema = z.object({
   email: z.string().trim().email("Please enter a valid email").max(255),
 });
 
-const passwordSchema = z
-  .object({
-    newPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .max(72)
-      .regex(/[A-Z]/, "Include at least one uppercase letter")
-      .regex(/[0-9]/, "Include at least one number"),
-    confirmPassword: z.string().min(1, "Please confirm your password"),
-  })
-  .refine((d) => d.newPassword === d.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+const createPasswordSchema = (requireCurrentPassword: boolean) =>
+  z
+    .object({
+      currentPassword: requireCurrentPassword
+        ? z.string().min(1, "Current password is required")
+        : z.string().optional(),
+      newPassword: z
+        .string()
+        .min(8, "Password must be at least 8 characters")
+        .max(72)
+        .regex(/[A-Z]/, "Include at least one uppercase letter")
+        .regex(/[0-9]/, "Include at least one number"),
+      confirmPassword: z.string().min(1, "Please confirm your password"),
+    })
+    .refine(
+      (d) =>
+        !requireCurrentPassword ||
+        !d.currentPassword ||
+        d.newPassword !== d.currentPassword,
+      {
+        message: "Current password and new password cannot be the same",
+        path: ["newPassword"],
+      },
+    )
+    .refine((d) => d.newPassword === d.confirmPassword, {
+      message: "Passwords do not match",
+      path: ["confirmPassword"],
+    });
 
 type ProfileForm = z.infer<typeof profileSchema>;
 type EmailForm = z.infer<typeof emailSchema>;
-type PasswordForm = z.infer<typeof passwordSchema>;
+type PasswordForm = {
+  currentPassword?: string;
+  newPassword: string;
+  confirmPassword: string;
+};
 
 const ProfilePage = () => {
   const { user, loading: authLoading, refreshUser } = useAuth();
+  const hasEmailProvider = Boolean(user?.hasEmailProvider);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingEmail, setSavingEmail] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const profileForm = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
@@ -63,9 +85,14 @@ const ProfilePage = () => {
     defaultValues: { email: "" },
   });
 
+  const passwordResolver = useMemo(
+    () => zodResolver(createPasswordSchema(hasEmailProvider)),
+    [hasEmailProvider],
+  );
+
   const passwordForm = useForm<PasswordForm>({
-    resolver: zodResolver(passwordSchema),
-    defaultValues: { newPassword: "", confirmPassword: "" },
+    resolver: passwordResolver,
+    defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
 
   useEffect(() => {
@@ -156,29 +183,40 @@ const ProfilePage = () => {
 
   const onSavePassword = async (values: PasswordForm) => {
     setSavingPassword(true);
+    setPasswordError(null);
 
     try {
-      const response = await api.put(
-        "/Profile/UpdatePassword",
-        {
-          newPassword: values.newPassword
-        }
-      );
+      const payload = hasEmailProvider
+        ? {
+            currentPassword: values.currentPassword ?? "",
+            newPassword: values.newPassword,
+          }
+        : {
+            newPassword: values.newPassword,
+          };
+
+      const response = await api.put("/Profile/UpdatePassword", payload);
 
       toast.success(
-        response.data.message ||
-        "Password updated successfully."
+        response.data?.message || "Password updated successfully.",
       );
 
-      passwordForm.reset();
-    }
-    catch (error: any) {
-      toast.error(
-        error?.response?.data?.message ||
-        "Failed to update password"
-      );
-    }
-    finally {
+      passwordForm.reset({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+
+      await refreshUser().catch(() => {});
+    } catch (error: unknown) {
+      const serverMessage =
+        typeof (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message?.trim()
+          : undefined;
+      const message = serverMessage || "Failed to update password";
+      setPasswordError(message);
+      toast.error(message);
+    } finally {
       setSavingPassword(false);
     }
   };
@@ -269,34 +307,112 @@ const ProfilePage = () => {
           {/* Password */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg"><Lock className="w-5 h-5 text-primary" /> Change Password</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Lock className="w-5 h-5 text-primary" />{" "}
+                {hasEmailProvider ? "Change Password" : "Set Password"}
+              </CardTitle>
+              {!hasEmailProvider && (
+                <CardDescription>Set a password for your account</CardDescription>
+              )}
             </CardHeader>
             <CardContent>
               <Form {...passwordForm}>
-                <form onSubmit={passwordForm.handleSubmit(onSavePassword)} className="space-y-4">
+                <form
+                  onSubmit={passwordForm.handleSubmit(onSavePassword)}
+                  onChange={() => {
+                    if (passwordError) setPasswordError(null);
+                  }}
+                  className="space-y-4"
+                >
+                  {passwordError && (
+                    <div role="alert" aria-live="assertive">
+                      <ErrorNotice message={passwordError} />
+                    </div>
+                  )}
+
+                  {hasEmailProvider && (
+                    <FormField
+                      control={passwordForm.control}
+                      name="currentPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Current password</FormLabel>
+                          <div className="relative">
+                            <FormControl>
+                              <Input
+                                type={showCurrentPassword ? "text" : "password"}
+                                autoComplete="current-password"
+                                placeholder="••••••••"
+                                {...field}
+                              />
+                            </FormControl>
+                            <button
+                              type="button"
+                              aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                              onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                            >
+                              {showCurrentPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
                   <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
                     <FormItem>
                       <FormLabel>New Password</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Input type={showPassword ? "text" : "password"} placeholder="••••••••" {...field} />
-                          <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setShowPassword(!showPassword)}>
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </FormControl>
+                      <div className="relative">
+                        <FormControl>
+                          <Input
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            placeholder="••••••••"
+                            {...field}
+                          />
+                        </FormControl>
+                        <button
+                          type="button"
+                          aria-label={showPassword ? "Hide new password" : "Show new password"}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          onClick={() => setShowPassword(!showPassword)}
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Confirm New Password</FormLabel>
-                      <FormControl><Input type={showPassword ? "text" : "password"} placeholder="••••••••" {...field} /></FormControl>
+                      <FormControl>
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          placeholder="••••••••"
+                          {...field}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
-                  <Button type="submit" disabled={savingPassword}>
-                    {savingPassword ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Updating...</> : "Change Password"}
+                  <Button type="submit" disabled={savingPassword} className="min-h-[44px]">
+                    {savingPassword ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Updating...
+                      </>
+                    ) : hasEmailProvider ? (
+                      "Change Password"
+                    ) : (
+                      "Set Password"
+                    )}
                   </Button>
                 </form>
               </Form>
