@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams, Navigate } from "react-router-dom";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,11 +84,7 @@ const LoginPage = () => {
       toast.success("Logged in successfully!");
       navigate(redirectTo ?? "/", { replace: true });
     } catch (error: unknown) {
-      const serverMessage =
-        typeof (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message === "string"
-          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message?.trim()
-          : undefined;
-      setLoginError(serverMessage || "Login failed");
+      setLoginError(getErrorMessage(error));
     } finally {
       setLoading(false);
     }

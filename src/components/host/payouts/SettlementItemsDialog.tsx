@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import Pagination from "@/components/Pagination";
 import { useHostSettlementItems } from "@/hooks/useHostPayout";
+import { getErrorMessage } from "@/services/api";
+import { PayoutStatus, humanizeStatus } from "@/constants/statuses";
 import { formatPlainDate, formatUtcDateIst } from "@/lib/time";
 import type { HostPayoutSettlement } from "@/types/hostPayout";
 
@@ -34,7 +36,7 @@ const SettlementItemsDialog = ({
     setPage(1);
   }, [settlement?.id]);
 
-  const { data, isLoading, isError, refetch } = useHostSettlementItems(
+  const { data, isLoading, isError, error, refetch } = useHostSettlementItems(
     settlement?.id ?? null,
     page,
     Boolean(settlement),
@@ -47,19 +49,21 @@ const SettlementItemsDialog = ({
 
   const statusText = !settlement
     ? ""
-    : settlement.status === "pending"
+    : settlement.status === PayoutStatus.pending
       ? "Pending — Being prepared"
-      : settlement.status === "on_hold"
+      : settlement.status === PayoutStatus.onhold
         ? supportEmail
           ? `On hold. Contact support at ${supportEmail}`
           : "On hold. Contact support"
-        : [
-            `Paid ${formatUtcDateIst(settlement.paidAt)}`,
-            settlement.paymentMethod,
-            settlement.paymentReference ? `Ref: ${settlement.paymentReference}` : null,
-          ]
-            .filter(Boolean)
-            .join(" · ");
+        : settlement.status === PayoutStatus.paid
+          ? [
+              `Paid ${formatUtcDateIst(settlement.paidAt)}`,
+              settlement.paymentMethod,
+              settlement.paymentReference ? `Ref: ${settlement.paymentReference}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : humanizeStatus(settlement.status);
 
   return (
     <Dialog open={Boolean(settlement)} onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -99,7 +103,7 @@ const SettlementItemsDialog = ({
               </div>
             ) : isError ? (
               <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="text-sm text-destructive">Unable to load bookings for this payout.</p>
+                <p className="text-sm text-destructive">{getErrorMessage(error)}</p>
                 <Button type="button" variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] gap-2">
                   <RefreshCw className="w-4 h-4" aria-hidden="true" />
                   Retry

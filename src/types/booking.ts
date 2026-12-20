@@ -1,3 +1,12 @@
+import type {
+  HistoryFilter,
+  MyBookingsSort,
+  RefundFilter,
+  RefundStatus,
+  SortDirection,
+} from "@/constants/statuses";
+import type { VehicleType } from "@/enums/vehicleTypeEnum";
+
 export type MySpaceBookingReview = {
   id: string;
   spaceId: string;
@@ -33,7 +42,7 @@ export type Booking = {
   hasUsedFreeExtension: boolean;
   freeExtensionMinutesUsed: number;
   refundAmount?: number | null;
-  refundStatus?: "pending" | "refunded" | null;
+  refundStatus?: RefundStatus | string | null;
 }
 
 export interface CancelPreview {
@@ -45,12 +54,24 @@ export interface CancelPreview {
   refundAmount: number;
 }
 
+export interface MyBookingsTabState {
+  search: string;
+  sortBy: MyBookingsSort;
+  sortOrder: SortDirection;
+  vehicleType: VehicleType | "";
+  dateFrom: string;
+  dateTo: string;
+  historyFilter: HistoryFilter;
+  refund: RefundFilter;
+  page: number;
+}
+
 export type MyBookingsApiResponse = {
   items: Booking[];
   totalCount: number;
   page: number;
   pageSize: number;
-  totalPages: number;
+  totalPages?: number;
 };
 
 export interface RescheduleConfirmation {

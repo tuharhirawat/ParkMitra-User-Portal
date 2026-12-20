@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -75,8 +75,8 @@ const VehiclesPage = () => {
       const response = await api.get("/Vehicle/GetMyVehicles");
 
       setVehicles(response.data);
-    } catch {
-      toast.error("Failed to load vehicles");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -107,15 +107,12 @@ const VehiclesPage = () => {
       form.reset();
       setDialogOpen(false);
     }
-    catch (error: any) {
-      if (error.response?.data?.message) {
-        if (error.response.data.message.includes("registration")) {
-          form.setError("registrationNumber", {
-            message: error.response.data.message,
-          });
-        } else {
-          toast.error(error.response.data.message);
-        }
+    catch (error: unknown) {
+      const msg = getErrorMessage(error);
+      if (msg.toLowerCase().includes("registration")) {
+        form.setError("registrationNumber", { message: msg });
+      } else {
+        toast.error(msg);
       }
     }
     finally {
@@ -132,8 +129,8 @@ const VehiclesPage = () => {
       setVehicles(prev =>
         prev.filter(v => v.id !== id));
     }
-    catch {
-      toast.error("Failed to delete vehicle");
+    catch (error: unknown) {
+      toast.error(getErrorMessage(error));
     }
     finally {
       setDeleting(null);

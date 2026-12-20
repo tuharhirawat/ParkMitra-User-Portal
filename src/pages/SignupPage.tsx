@@ -21,7 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { Separator } from "@/components/ui/separator";
 import { getLoginRoute, isAuthProviderEnabled, hasEmailAuth } from "@/config/authConfig";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { useRedirectTarget } from "@/hooks/useRedirectTarget";
 import { withRedirect } from "@/lib/redirect";
 
@@ -117,10 +117,8 @@ const SignupPage = () => {
 
       toast.success(response.data.message || "Account created! Check your email to verify.");
       navigate(withRedirect("/login", redirectTo));
-    } catch (error: any) {
-      toast.error(
-        error?.response?.data?.message || "Signup failed"
-      );
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }

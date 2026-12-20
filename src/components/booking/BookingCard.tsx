@@ -6,6 +6,7 @@ import { canExtendBooking } from "@/lib/bookingHelpers";
 import { displayTime, formatDuration } from "@/lib/time";
 import { openDirections } from "@/lib/maps";
 import { statusConfig } from "@/constants/bookingConstants";
+import { RefundStatus, humanizeStatus } from "@/constants/statuses";
 import {
   Ban,
   Calendar,
@@ -39,29 +40,38 @@ const BookingCard = ({
   handleCancel,
   onReschedule
 }: BookingCardProps) => {
-  const cfg = statusConfig[booking.computedStatus];
+  const cfg = statusConfig[booking.computedStatus as keyof typeof statusConfig] ?? {
+    label: humanizeStatus(booking.computedStatus),
+    color: "bg-muted text-muted-foreground border-border",
+  };
   const cancelledBooking =
     booking.computedStatus === "cancelled" ||
     booking.status?.toLowerCase() === "cancelled";
 
   const refundMeta =
-    booking.refundStatus === "pending"
+    booking.refundStatus === RefundStatus.pending
       ? {
           Icon: Clock,
           text: `Refund of ${formatRupees(booking.refundAmount ?? 0)} is being processed`,
           className: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
         }
-      : booking.refundStatus === "refunded"
+      : booking.refundStatus === RefundStatus.refunded
         ? {
             Icon: CheckCircle2,
             text: `${formatRupees(booking.refundAmount ?? 0)} refunded`,
             className: "bg-green-500/10 text-green-600 border-green-500/20",
           }
-        : {
-            Icon: Ban,
-            text: "No refund",
-            className: "bg-muted text-muted-foreground border-border",
-          };
+        : booking.refundStatus == null
+          ? {
+              Icon: Ban,
+              text: "No refund",
+              className: "bg-muted text-muted-foreground border-border",
+            }
+          : {
+              Icon: Clock,
+              text: humanizeStatus(booking.refundStatus),
+              className: "bg-muted text-muted-foreground border-border",
+            };
 
   return (
     <div className="flex flex-col gap-4">

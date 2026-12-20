@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Space, SpaceCardData } from "@/types/host";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import SummaryCards from "@/components/host/SummaryCards";
 import SpaceCardSkeleton from "@/components/SkeletonLoaders/SpaceCardSkeleton";
 import SpaceCard from "@/components/host/SpaceCard";
@@ -66,8 +66,8 @@ const HostDashboard = () => {
         totalEarnings: data.totalEarnings || 0,
         averageRating: data.averageRating || 0,
       });
-    } catch {
-      toast.error("Failed to load dashboard");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -120,8 +120,7 @@ const HostDashboard = () => {
       toast.success("Payout details saved");
       setAccountDialogOpen(false);
     } catch (error: unknown) {
-      const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setAccountError(msg || "Could not save payout details. Please try again.");
+      setAccountError(getErrorMessage(error));
     }
   };
 

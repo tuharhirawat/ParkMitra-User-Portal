@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Loader2, Star } from "lucide-react";
 import { toast } from "sonner";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import StarRating from "./StarRating";
 import type { Booking, MySpaceBookingReview } from "@/types/booking";
 import type { ReviewDraft } from "@/viewTypes/bookingUi";
@@ -107,12 +107,9 @@ const CompletedBookingActions = ({
       );
 
       handleCloseReview();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-
-      const message = err?.response?.data?.message;
-
-      toast.error(message ?? "Failed to submit review");
+      toast.error(getErrorMessage(err));
     } finally {
       setSubmittingReview(false);
     }

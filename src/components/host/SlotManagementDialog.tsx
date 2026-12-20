@@ -5,7 +5,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { ParkingSlot } from "@/types/host";
 
 interface SlotManagementDialogProps {
@@ -28,8 +28,8 @@ const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onCha
       const { data } = await api.post("/Host/slot/add", { spaceId, vehicleType: newSlotType });
       toast.success(data.message);
       onChanged();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? "Failed to add slot");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     } finally {
       setAddingSlot(false);
     }
@@ -39,8 +39,8 @@ const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onCha
     try {
       await api.patch(`/Host/toggle/slot/${slotId}`);
       onChanged();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? "Failed to update slot");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     }
   };
 

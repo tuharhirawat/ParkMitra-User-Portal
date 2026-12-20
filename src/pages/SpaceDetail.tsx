@@ -7,7 +7,7 @@ import SpaceImageCarousel from "@/components/SpaceImageCarousel";
 import { Star, MapPin, Shield, Clock, ArrowLeft, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { useParkingSpaceDetails } from "@/hooks/useParkingSpaces";
@@ -338,11 +338,7 @@ const SpaceDetail = () => {
       });
 
       if (!createResponse.data.success) {
-        if (createResponse.data.errorCode === "VEHICLE_CONFLICT" || createResponse.data.errorCode === "SLOT_CONFLICT") {
-          toast.error("Slot just got booked. Please select another.");
-        } else {
-          toast.error(createResponse.data.message || "Something went wrong. Please try again.");
-        }
+        toast.error(createResponse.data.message || "Something went wrong. Please try again.");
         setBooking(false);
         return;
       }
@@ -372,18 +368,14 @@ const SpaceDetail = () => {
             });
 
             if (!verifyResponse.data.success) {
-              if (verifyResponse.data.errorCode === "VEHICLE_CONFLICT" || verifyResponse.data.errorCode === "SLOT_CONFLICT") {
-                toast.error("Vehicle already booked. Refund initiated.");
-              } else {
-                toast.error(verifyResponse.data.message || "Booking failed. Contact support.");
-              }
+              toast.error(verifyResponse.data.message || "Something went wrong. Please try again.");
               return;
             }
 
             toast.success("Booking confirmed! 🎉");
             navigate("/my-bookings");
-          } catch {
-            toast.error("Something went wrong. Please contact support if you were charged.");
+          } catch (err: unknown) {
+            toast.error(getErrorMessage(err));
           }
           setBooking(false);
         },
@@ -397,15 +389,11 @@ const SpaceDetail = () => {
           setBooking(false);
         },
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (bookingId) {
         await api.post("/Payment/MarkPaymentAbandoned", { bookingId }).catch(() => { });
       }
-      const data = err.response?.data;
-      const validationMessage = data?.errors
-        ? (Object.values(data.errors).flat()[0] as string)
-        : undefined;
-      toast.error(data?.message || validationMessage || err.message || "Payment failed");
+      toast.error(getErrorMessage(err));
       setBooking(false);
     }
   };

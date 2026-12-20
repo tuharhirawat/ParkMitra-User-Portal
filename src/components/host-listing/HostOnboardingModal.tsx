@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -64,13 +64,8 @@ const HostOnboardingModal = ({
 
     try {
       const response = await api.post("/Host/BecomeHost");
-      const dataErrorCode = response.data?.errorCode || response.data?.error;
-      if (response.data?.success === false || dataErrorCode === "PAYOUT_ACCOUNT_REQUIRED") {
-        if (dataErrorCode === "PAYOUT_ACCOUNT_REQUIRED") {
-          setPayoutSaved(false);
-          setStep("payout");
-        }
-        setServerError(response.data?.message || "Failed to activate host account. Please try again.");
+      if (response.data?.success === false) {
+        setServerError(response.data?.message || "Something went wrong. Please try again.");
         return;
       }
 
@@ -79,12 +74,7 @@ const HostOnboardingModal = ({
       onOpenChange(false);
       navigate("/host/host-listing");
     } catch (error: unknown) {
-      const data = (error as { response?: { data?: { errorCode?: string; error?: string; message?: string } } })?.response?.data;
-      if ((data?.errorCode || data?.error) === "PAYOUT_ACCOUNT_REQUIRED") {
-        setPayoutSaved(false);
-        setStep("payout");
-      }
-      setServerError(data?.message || "Failed to activate host account. Please try again.");
+      setServerError(getErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -102,8 +92,7 @@ const HostOnboardingModal = ({
       await savePayoutAccount.mutateAsync(payload);
       setPayoutSaved(true);
     } catch (error: unknown) {
-      const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setServerError(msg || "Failed to save payout details. Please try again.");
+      setServerError(getErrorMessage(error));
       setSaving(false);
       return;
     }

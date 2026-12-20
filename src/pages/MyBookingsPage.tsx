@@ -9,43 +9,75 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Filter, Loader2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ReduceTimeConfirmationModal from "@/components/booking/ReduceTimeConfirmationModal";
 import RescheduleConfirmationModal from "@/components/booking/RescheduleConfirmationModal";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import RescheduleBookingDialog from "@/components/booking/RescheduleBookingDialog";
 import BookingCard from "@/components/booking/BookingCard";
 import CompletedBookingActions from "@/components/booking/CompletedBookingActions";
+import MyBookingsToolbar from "@/components/booking/MyBookingsToolbar";
 import { useRazorpayScript } from "@/hooks/useRazorpayScript";
+import { useMyBookings } from "@/hooks/useMyBookings";
 import { openRazorpayCheckout } from "@/lib/razorpayCheckout";
 import { RescheduleTimeSlot } from "@/viewTypes/bookingUi";
-import { MAX_DAY_MINUTES, BOOKINGS_PAGE_DATA_SIZE } from "@/constants/bookingConstants";
+import { MAX_DAY_MINUTES } from "@/constants/bookingConstants";
+import {
+  BookingTab,
+  HistoryFilter,
+  MyBookingsSort,
+  RefundFilter,
+  SortDirection,
+} from "@/constants/statuses";
 import { clampDurationToStart, calculateGraceToggle } from "@/lib/bookingHelpers";
-import { Booking, CancelPreview, RescheduleConfirmation, MyBookingsApiResponse } from "@/types/booking";
+import {
+  Booking,
+  CancelPreview,
+  MyBookingsTabState,
+  MySpaceBookingReview,
+  RescheduleConfirmation,
+} from "@/types/booking";
 import BookingPagination from "@/components/booking/BookingPagination";
 import { toMinutes, addMinutesToTime, formatTimeForDB, getAppNow } from "@/lib/time";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import BookingCardSkeleton from "@/components/SkeletonLoaders/BookingCardSkeleton";
-import { MySpaceBookingReview } from "@/types/booking";
 
 const formatRupees = (n: number) =>
   `₹${Number(n ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
+const createDefaultTabState = (): MyBookingsTabState => ({
+  search: "",
+  sortBy: MyBookingsSort.created,
+  sortOrder: SortDirection.desc,
+  vehicleType: "",
+  dateFrom: "",
+  dateTo: "",
+  historyFilter: HistoryFilter.all,
+  refund: RefundFilter.all,
+  page: 1,
+});
+
+const hasActiveFilters = (tab: BookingTab, state: MyBookingsTabState) =>
+  Boolean(
+    state.search ||
+      state.vehicleType ||
+      state.dateFrom ||
+      state.dateTo ||
+      (tab === BookingTab.history &&
+        (state.historyFilter !== HistoryFilter.all ||
+          state.refund !== RefundFilter.all)),
+  );
+
 const MyBookingsPage = () => {
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const userId = user?.userId ?? null;
   useRazorpayScript();
-  const [bookings, setBookings] = useState<Booking[]>([]);
+
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [cancelBookingId, setCancelBookingId] = useState<string | null>(null);
   const [cancelPreview, setCancelPreview] = useState<CancelPreview | null>(null);
@@ -54,22 +86,59 @@ const MyBookingsPage = () => {
 
   const [spaceReviews, setSpaceReviews] = useState<Record<string, MySpaceBookingReview>>({});
   const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [historyFilter, setHistoryFilter] = useState<"all" | "completed" | "cancelled">("all");
-  const [activeTab, setActiveTab] = useState<"active" | "history">("active");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [activeTab, setActiveTab] = useState<BookingTab>(BookingTab.active);
+  const [tabStates, setTabStates] = useState<Record<BookingTab, MyBookingsTabState>>({
+    [BookingTab.active]: createDefaultTabState(),
+    [BookingTab.history]: createDefaultTabState(),
+  });
 
   const [activeCount, setActiveCount] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);
   const [cancelledCount, setCancelledCount] = useState(0);
-
   const [loadingCounts, setLoadingCounts] = useState(true);
-  const [loadingBookings, setLoadingBookings] = useState(true);
+
+  const activeState = tabStates[BookingTab.active];
+  const historyState = tabStates[BookingTab.history];
+
+  const activeQuery = useMyBookings(
+    BookingTab.active,
+    activeState,
+    Boolean(userId) && activeTab === BookingTab.active,
+  );
+  const historyQuery = useMyBookings(
+    BookingTab.history,
+    historyState,
+    Boolean(userId) && activeTab === BookingTab.history,
+  );
+
+  const currentQuery = activeTab === BookingTab.active ? activeQuery : historyQuery;
+  const bookings = useMemo(() => currentQuery.data?.items ?? [], [currentQuery.data?.items]);
+
+  const updateTabState = useCallback(
+    (tab: BookingTab, patch: Partial<MyBookingsTabState>) => {
+      setTabStates((prev) => ({
+        ...prev,
+        [tab]: { ...prev[tab], ...patch },
+      }));
+    },
+    [],
+  );
+
+  const clearTabFilters = useCallback((tab: BookingTab) => {
+    setTabStates((prev) => ({
+      ...prev,
+      [tab]: {
+        ...createDefaultTabState(),
+        sortBy: prev[tab].sortBy,
+        sortOrder: prev[tab].sortOrder,
+      },
+    }));
+  }, []);
 
   const historyCount =
-    historyFilter === "completed"
+    historyState.historyFilter === HistoryFilter.completed
       ? completedCount
-      : historyFilter === "cancelled"
+      : historyState.historyFilter === HistoryFilter.cancelled
         ? cancelledCount
         : completedCount + cancelledCount;
 
@@ -129,41 +198,14 @@ const MyBookingsPage = () => {
   }, [fetchCounts]);
 
   const fetchBookings = useCallback(async () => {
-    if (!userId) return;
+    await queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+  }, [queryClient]);
 
-    setLoadingBookings(true);
-
-    try {
-      const response = await api.get<MyBookingsApiResponse>("/Booking/GetMyBookings", {
-        params: {
-          tab: activeTab,
-          historyFilter: activeTab === "history" ? historyFilter : "all",
-          page,
-          pageSize: BOOKINGS_PAGE_DATA_SIZE,
-        },
-      });
-
-      const result = response.data;
-
-      setBookings(
-        (result.items || []).map((booking) => ({
-          ...booking,
-          computedStatus: String(booking.computedStatus)
-            .trim()
-            .toLowerCase(),
-        }))
-      );
-
-      setTotalPages(result.totalPages ?? 1);
-    } catch (err) {
-      console.error("Failed to load bookings:", err);
-      toast.error("Something went wrong");
-      setBookings([]);
-      setTotalPages(1);
-    } finally {
-      setLoadingBookings(false);
+  useEffect(() => {
+    if (currentQuery.isError) {
+      toast.error(getErrorMessage(currentQuery.error));
     }
-  }, [userId, activeTab, historyFilter, page]);
+  }, [currentQuery.isError, currentQuery.error]);
 
   useEffect(() => {
     const completedSpaceIds = [
@@ -216,16 +258,12 @@ const MyBookingsPage = () => {
   }, [bookings]);
 
   const refreshBookingState = useCallback(async () => {
-    await fetchBookings();
+    await Promise.all([fetchBookings(), fetchCounts()]);
 
     setReschedulingId(null);
     setRescheduleConfirmation(null);
     setRescheduleSlot({ date: undefined, startTime: "", minutes: 0 });
-  }, [fetchBookings]);
-
-  useEffect(() => {
-    if (userId) { fetchBookings(); }
-  }, [userId, fetchBookings]);
+  }, [fetchBookings, fetchCounts]);
 
   const handleConfirmReduce = () => {
     if (!reduceConfirmation) return;
@@ -251,10 +289,7 @@ const MyBookingsPage = () => {
       const { data } = await api.get<CancelPreview>(`/Booking/CancelPreview/${id}`);
       setCancelPreview(data);
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Could not load cancellation details.";
-      setCancelPreviewError(message);
+      setCancelPreviewError(getErrorMessage(err));
     } finally {
       setCancelPreviewLoading(false);
     }
@@ -269,35 +304,26 @@ const MyBookingsPage = () => {
       const response = await api.post<{
         success?: boolean;
         message?: string;
-        errorCode?: string;
         refundPercent?: number;
         refundAmount?: number;
       }>(`/Booking/Cancel/${id}`);
 
       const data = response.data;
       if (data?.success === false) {
-        toast.error(data.message || "Failed to cancel booking");
-        if (data.errorCode === "BOOKING_NOT_CANCELLABLE") {
-          setCancelBookingId(null);
-          await Promise.all([fetchBookings(), fetchCounts()]);
-        }
+        toast.error(data.message || "Something went wrong. Please try again.");
+        setCancelBookingId(null);
+        await Promise.all([fetchBookings(), fetchCounts()]);
         return;
       }
 
       toast.success(data?.message || "Booking cancelled");
       setCancelBookingId(null);
 
-      await Promise.all([
-        fetchBookings(),
-        fetchCounts(),
-      ]);
+      await Promise.all([fetchBookings(), fetchCounts()]);
     } catch (err: unknown) {
-      const data = (err as { response?: { data?: { message?: string; errorCode?: string } } })?.response?.data;
-      toast.error(data?.message || "Failed to cancel booking");
-      if (data?.errorCode === "BOOKING_NOT_CANCELLABLE") {
-        setCancelBookingId(null);
-        await Promise.all([fetchBookings(), fetchCounts()]);
-      }
+      toast.error(getErrorMessage(err));
+      setCancelBookingId(null);
+      await Promise.all([fetchBookings(), fetchCounts()]);
     } finally {
       setCancelling(null);
     }
@@ -441,11 +467,8 @@ const MyBookingsPage = () => {
         baseParkingExtensionCost: result.parkingExtensionCost,
       });
     }
-    catch (err: any) {
-      toast.error(
-        err?.response?.data?.message ??
-        "Unable to check availability."
-      );
+    catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     }
   };
 
@@ -519,8 +542,8 @@ const MyBookingsPage = () => {
                   );
                   await refreshBookingState();
                 }
-              } catch {
-                toast.error("Something went wrong verifying payment.");
+              } catch (err: unknown) {
+                toast.error(getErrorMessage(err));
               }
               setRescheduleLoading(false);
             },
@@ -536,8 +559,8 @@ const MyBookingsPage = () => {
           });
         });
       }, 150);
-    } catch (err: any) {
-      toast.error(err.message || "Payment failed");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
       setRescheduleLoading(false);
     }
   };
@@ -585,11 +608,8 @@ const MyBookingsPage = () => {
         booking
       );
     }
-    catch (err: any) {
-      toast.error(
-        err?.response?.data?.message ??
-        "Failed to reschedule booking."
-      );
+    catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     }
     finally {
       setRescheduleLoading(false);
@@ -640,105 +660,116 @@ const MyBookingsPage = () => {
 
           <Tabs
             value={activeTab}
-            onValueChange={(value) => {
-              const nextTab = value as "active" | "history";
-
-              setActiveTab(nextTab);
-              setPage(1);
-              setTotalPages(1);
-              setBookings([]);
-            }}
+            onValueChange={(value) => setActiveTab(value as BookingTab)}
             className="space-y-6"
           >
             <TabsList className="grid w-full max-w-md grid-cols-2">
-              <TabsTrigger value="active">
+              <TabsTrigger value={BookingTab.active}>
                 Active ({loadingCounts ? "..." : activeCount})
               </TabsTrigger>
 
-              <TabsTrigger value="history">
+              <TabsTrigger value={BookingTab.history}>
                 History ({loadingCounts ? "..." : historyCount})
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="active">
-              {loadingBookings ? (
+            <TabsContent value={BookingTab.active}>
+              <MyBookingsToolbar
+                tab={BookingTab.active}
+                state={activeState}
+                onUpdate={(patch) => updateTabState(BookingTab.active, patch)}
+                onClearAll={() => clearTabFilters(BookingTab.active)}
+              />
+
+              {activeQuery.isLoading ? (
                 <div className="space-y-4">
                   {Array.from({ length: 5 }).map((_, index) => (
                     <BookingCardSkeleton key={index} />
                   ))}
                 </div>
-              ) : bookings.length === 0 ? (
-                <div className="text-center py-16">
-                  <p className="text-muted-foreground text-lg mb-4">
-                    No active bookings.
-                  </p>
-
-                  <Button onClick={() => navigate("/search")}>Find Parking</Button>
-                </div>
+              ) : (activeQuery.data?.items?.length ?? 0) === 0 ? (
+                hasActiveFilters(BookingTab.active, activeState) ? (
+                  <div className="text-center py-16 space-y-4">
+                    <p className="text-muted-foreground text-lg">
+                      No bookings match your filters
+                    </p>
+                    <Button variant="outline" onClick={() => clearTabFilters(BookingTab.active)}>
+                      Clear all
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="text-center py-16">
+                    <p className="text-muted-foreground text-lg mb-4">
+                      No active bookings.
+                    </p>
+                    <Button onClick={() => navigate("/search")}>Find Parking</Button>
+                  </div>
+                )
               ) : (
-                <div className="space-y-4">
-                  {bookings.map(b => renderBookingCard(b, true))}
+                <div
+                  className={`space-y-4 transition-opacity ${
+                    activeQuery.isPlaceholderData ? "opacity-60 pointer-events-none" : ""
+                  }`}
+                >
+                  {(activeQuery.data?.items ?? []).map((b) => renderBookingCard(b, true))}
                 </div>
               )}
 
-              {!loadingBookings && bookings.length > 0 && (
+              {!activeQuery.isLoading && (activeQuery.data?.items?.length ?? 0) > 0 && (
                 <BookingPagination
-                  page={page}
-                  totalPages={totalPages}
-                  onPageChange={setPage}
+                  page={activeState.page}
+                  totalPages={activeQuery.data?.totalPages ?? 1}
+                  onPageChange={(nextPage) => updateTabState(BookingTab.active, { page: nextPage })}
                 />
               )}
             </TabsContent>
 
-            <TabsContent value="history">
-              <div className="flex items-center gap-3 mb-4">
-                <Filter className="w-4 h-4 text-muted-foreground" />
+            <TabsContent value={BookingTab.history}>
+              <MyBookingsToolbar
+                tab={BookingTab.history}
+                state={historyState}
+                onUpdate={(patch) => updateTabState(BookingTab.history, patch)}
+                onClearAll={() => clearTabFilters(BookingTab.history)}
+              />
 
-                <Select
-                  value={historyFilter}
-                  onValueChange={v => {
-                    setHistoryFilter(
-                      v as "all" | "completed" | "cancelled"
-                    );
-                    setPage(1);
-                    setTotalPages(1);
-                  }}
-                >
-                  <SelectTrigger className="w-40">
-                    <SelectValue />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {loadingBookings ? (
+              {historyQuery.isLoading ? (
                 <div className="space-y-4">
                   {Array.from({ length: 5 }).map((_, index) => (
                     <BookingCardSkeleton key={index} />
                   ))}
                 </div>
-              ) : bookings.length === 0 ? (
-                <div className="text-center py-16">
-                  <p className="text-muted-foreground text-lg">
-                    No booking history yet.
-                  </p>
-                </div>
+              ) : (historyQuery.data?.items?.length ?? 0) === 0 ? (
+                hasActiveFilters(BookingTab.history, historyState) ? (
+                  <div className="text-center py-16 space-y-4">
+                    <p className="text-muted-foreground text-lg">
+                      No bookings match your filters
+                    </p>
+                    <Button variant="outline" onClick={() => clearTabFilters(BookingTab.history)}>
+                      Clear all
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="text-center py-16">
+                    <p className="text-muted-foreground text-lg">
+                      No booking history yet.
+                    </p>
+                  </div>
+                )
               ) : (
-                <div className="space-y-4">
-                  {bookings.map(b => renderBookingCard(b, false))}
+                <div
+                  className={`space-y-4 transition-opacity ${
+                    historyQuery.isPlaceholderData ? "opacity-60 pointer-events-none" : ""
+                  }`}
+                >
+                  {(historyQuery.data?.items ?? []).map((b) => renderBookingCard(b, false))}
                 </div>
               )}
 
-              {!loadingBookings && bookings.length > 0 && (
+              {!historyQuery.isLoading && (historyQuery.data?.items?.length ?? 0) > 0 && (
                 <BookingPagination
-                  page={page}
-                  totalPages={totalPages}
-                  onPageChange={setPage}
+                  page={historyState.page}
+                  totalPages={historyQuery.data?.totalPages ?? 1}
+                  onPageChange={(nextPage) => updateTabState(BookingTab.history, { page: nextPage })}
                 />
               )}
             </TabsContent>

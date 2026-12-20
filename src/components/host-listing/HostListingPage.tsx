@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Car, Bike, MapPin, IndianRupee, Shield, Clock, ImagePlus, X, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useNavigate } from "react-router-dom";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -349,8 +349,8 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
 
       toast.success(response.data.message);
       navigate("/host/host-listing");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to create listing");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

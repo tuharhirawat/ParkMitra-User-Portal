@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { featureOptions } from "@/lib/hostDashboardHelpers";
 import { Space, FieldCooldown } from "@/types/host";
 import LocationPickerDialog from "@/components/LocationPickerDialog";
@@ -171,13 +171,13 @@ const EditSpaceDialog = ({ space, onClose, onSaved }: EditSpaceDialogProps) => {
 
       toast.success(data.message);
       onSaved();
-    } catch (err: any) {
-      const resp = err?.response?.data;
+    } catch (err: unknown) {
+      const resp = (err as { response?: { data?: { fieldErrors?: typeof fieldErrors } } })?.response?.data;
 
       if (resp?.fieldErrors) {
         setFieldErrors(resp.fieldErrors);
       } else {
-        toast.error(resp?.message || "Failed to update space");
+        toast.error(getErrorMessage(err));
       }
     } finally {
       setSavingEdit(false);

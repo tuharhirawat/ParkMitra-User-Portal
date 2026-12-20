@@ -1,4 +1,6 @@
-export type PayoutSettlementStatus = "pending" | "on_hold" | "paid";
+import type { PayoutStatus } from "@/constants/statuses";
+
+export type PayoutSettlementStatus = PayoutStatus | string;
 
 export interface HostPayoutAccount {
   hasAccount: boolean;

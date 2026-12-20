@@ -1,5 +1,5 @@
 import { useState } from "react";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import HostListingPage from "@/components/host-listing/HostListingPage";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -85,11 +85,8 @@ const HostSpaceListingsSummaryDashboard = ({
 
       setEditingSpace(response.data);
       setView("new-space");
-    } catch (error: any) {
-      toast.error(
-        error?.response?.data?.message ||
-        "Failed to load listing details"
-      );
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error));
     }
   };
 
@@ -123,11 +120,8 @@ const HostSpaceListingsSummaryDashboard = ({
       const pageToLoad = Math.min(currentPage, newTotalPages);
 
       await loadSpacesByStatus(view, pageToLoad);
-    } catch (error: any) {
-      toast.error(
-        error?.response?.data?.message ||
-        "Failed to cancel listing"
-      );
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error));
     } finally {
       setCancelling(false);
     }

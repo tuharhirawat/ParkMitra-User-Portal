@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -123,11 +123,8 @@ const ProfilePage = () => {
 
       await refreshUser();
     }
-    catch (error: any) {
-      toast.error(
-        error?.response?.data?.message ||
-        "Failed to update profile"
-      );
+    catch (error: unknown) {
+      toast.error(getErrorMessage(error));
 
       if (user) {
         profileForm.reset({
@@ -166,11 +163,8 @@ const ProfilePage = () => {
         "Verification email sent to your new address."
       );
     }
-    catch (error: any) {
-      toast.error(
-        error?.response?.data?.message ||
-        "Failed to update email"
-      );
+    catch (error: unknown) {
+      toast.error(getErrorMessage(error));
 
       emailForm.reset({
         email: user.email
@@ -209,11 +203,7 @@ const ProfilePage = () => {
 
       await refreshUser().catch(() => {});
     } catch (error: unknown) {
-      const serverMessage =
-        typeof (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message === "string"
-          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message?.trim()
-          : undefined;
-      const message = serverMessage || "Failed to update password";
+      const message = getErrorMessage(error);
       setPasswordError(message);
       toast.error(message);
     } finally {

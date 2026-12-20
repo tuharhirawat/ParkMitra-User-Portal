@@ -6,6 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Pagination from "@/components/Pagination";
 import SettlementItemsDialog from "@/components/host/payouts/SettlementItemsDialog";
 import { useHostPayoutAccount, useHostPayoutSummary, useHostSettlements } from "@/hooks/useHostPayout";
+import { getErrorMessage } from "@/services/api";
+import { PayoutStatus, humanizeStatus } from "@/constants/statuses";
 import { formatPlainDate, formatUtcDateIst } from "@/lib/time";
 import type { HostPayoutSettlement } from "@/types/hostPayout";
 
@@ -16,11 +18,11 @@ interface PayoutsTabProps {
 const formatRupees = (n: number) =>
   `₹${Number(n ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
-const STATUS_META = {
-  pending: { label: "Pending", Icon: Clock, cls: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  on_hold: { label: "On hold", Icon: AlertTriangle, cls: "bg-destructive/10 text-destructive border-destructive/30" },
-  paid: { label: "Paid", Icon: CheckCircle2, cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
-} as const;
+const STATUS_META: Record<PayoutStatus, { label: string; Icon: typeof Clock; cls: string }> = {
+  [PayoutStatus.pending]: { label: "Pending", Icon: Clock, cls: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  [PayoutStatus.onhold]: { label: "On hold", Icon: AlertTriangle, cls: "bg-destructive/10 text-destructive border-destructive/30" },
+  [PayoutStatus.paid]: { label: "Paid", Icon: CheckCircle2, cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+};
 
 const RetryBox = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
   <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -55,7 +57,7 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
         </div>
       ) : summaryQuery.isError || !summary ? (
-        <RetryBox message="Unable to load payout summary. Please try again." onRetry={() => summaryQuery.refetch()} />
+        <RetryBox message={summaryQuery.isError ? getErrorMessage(summaryQuery.error) : "Something went wrong. Please try again."} onRetry={() => summaryQuery.refetch()} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
@@ -76,7 +78,7 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
       {accountQuery.isLoading ? (
         <Skeleton className="h-32 rounded-2xl" />
       ) : accountQuery.isError || !account ? (
-        <RetryBox message="Unable to load payout details. Please try again." onRetry={() => accountQuery.refetch()} />
+        <RetryBox message={accountQuery.isError ? getErrorMessage(accountQuery.error) : "Something went wrong. Please try again."} onRetry={() => accountQuery.refetch()} />
       ) : (
         <div className="bg-card rounded-2xl p-5 sm:p-6 card-shadow space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -110,7 +112,7 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
         {settlementsQuery.isLoading ? (
           <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}</div>
         ) : settlementsQuery.isError ? (
-          <RetryBox message="Unable to load payouts. Please try again." onRetry={() => settlementsQuery.refetch()} />
+          <RetryBox message={getErrorMessage(settlementsQuery.error)} onRetry={() => settlementsQuery.refetch()} />
         ) : settlements.length === 0 ? (
           <div className="bg-card rounded-2xl p-8 card-shadow text-center space-y-2">
             <Banknote className="w-6 h-6 text-muted-foreground mx-auto" aria-hidden="true" />
@@ -119,10 +121,16 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
         ) : (
           <div className="space-y-3">
             {settlements.map((s) => {
-              const meta = STATUS_META[s.status];
-              const statusNote = s.status === "pending" ? "Being prepared"
-                : s.status === "on_hold" ? (supportEmail ? `On hold. Contact support at ${supportEmail}` : "On hold. Contact support")
-                : [s.paidAt ? `Paid ${formatUtcDateIst(s.paidAt)}` : "Paid", s.paymentMethod, s.paymentReference ? `Ref: ${s.paymentReference}` : null].filter(Boolean).join(" · ");
+              const meta = STATUS_META[s.status as PayoutStatus] ?? {
+                label: humanizeStatus(s.status),
+                Icon: Clock,
+                cls: "bg-muted text-muted-foreground border-border",
+              };
+              const statusNote = s.status === PayoutStatus.pending ? "Being prepared"
+                : s.status === PayoutStatus.onhold ? (supportEmail ? `On hold. Contact support at ${supportEmail}` : "On hold. Contact support")
+                : s.status === PayoutStatus.paid
+                  ? [s.paidAt ? `Paid ${formatUtcDateIst(s.paidAt)}` : "Paid", s.paymentMethod, s.paymentReference ? `Ref: ${s.paymentReference}` : null].filter(Boolean).join(" · ")
+                  : humanizeStatus(s.status);
               return (
                 <button key={s.id} type="button" onClick={() => setSelectedSettlement(s)}
                   className="w-full text-left bg-card rounded-2xl p-4 sm:p-5 card-shadow border border-border/60 hover:border-primary/40 transition-colors min-h-[44px]">

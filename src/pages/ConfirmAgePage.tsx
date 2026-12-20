@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,8 +23,8 @@ const ConfirmAgePage = () => {
       await api.post("/Auth/ConfirmAdult", { confirmed });
       await refreshUser();
       navigate(redirectTo ?? "/", { replace: true });
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || "Something went wrong");
+    } catch (e: unknown) {
+      toast.error(getErrorMessage(e));
     } finally {
       setLoading(false);
     }

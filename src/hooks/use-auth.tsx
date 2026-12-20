@@ -39,21 +39,10 @@ const AuthContext = createContext<AuthContextType>({
   refreshUser: async () => {},
 });
 
-const DEFAULT_BLOCKED_MESSAGE = "Your account has been blocked. Please contact support.";
-
-const getErrorPayload = (error: unknown) => {
-  if (!axios.isAxiosError(error)) return null;
-  const data = error.response?.data as
-    | { errorCode?: unknown; error?: unknown; message?: unknown }
-    | undefined;
-  return {
-    status: error.response?.status,
-    errorCode: data?.errorCode ?? data?.error,
-    message:
-      typeof data?.message === "string" && data.message.trim()
-        ? data.message.trim()
-        : undefined,
-  };
+const getServerMessage = (error: unknown): string | undefined => {
+  if (!axios.isAxiosError(error)) return undefined;
+  const message = (error.response?.data as { message?: unknown } | undefined)?.message;
+  return typeof message === "string" && message.trim() ? message.trim() : undefined;
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -64,7 +53,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   navigateRef.current = navigate;
   const queryClient = useContext(QueryClientContext);
   const wasSignedInRef = useRef(false);
-  const checkingMeRef = useRef(false);
 
   const clearLocalSessionState = useCallback(() => {
     wasSignedInRef.current = false;
@@ -72,38 +60,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     queryClient?.clear();
   }, [queryClient]);
 
-  const handleBlockedAccount = useCallback(
-    (message?: string) => {
-      clearLocalSessionState();
-      navigateRef.current("/login", {
-        replace: true,
-        state: { authError: message || DEFAULT_BLOCKED_MESSAGE },
-      });
-    },
-    [clearLocalSessionState],
-  );
-
   const refreshUser = useCallback(async () => {
     try {
       const response = await api.get("/Auth/Me");
       wasSignedInRef.current = Boolean(response.data);
       setUser(response.data);
     } catch (err: unknown) {
-      const payload = getErrorPayload(err);
-      const wasSignedIn = wasSignedInRef.current;
-
-      if (payload?.status === 403 && payload.errorCode === "ACCOUNT_BLOCKED") {
-        handleBlockedAccount(payload.message);
-        throw err;
-      }
-
       clearLocalSessionState();
-      if (payload?.status === 401 && wasSignedIn) {
-        return;
-      }
       throw err;
     }
-  }, [clearLocalSessionState, handleBlockedAccount]);
+  }, [clearLocalSessionState]);
 
   useEffect(() => {
     const initialize = async () => {
@@ -125,41 +91,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const interceptorId = responseInterceptorManager.use(
       (response) => response,
-      async (error: unknown) => {
-        if (axios.isAxiosError(error)) {
+      (error: unknown) => {
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
           const url = String(error.config?.url ?? "").toLowerCase();
-          const payload = getErrorPayload(error);
+          const message = getServerMessage(error);
+          const wasSignedIn = wasSignedInRef.current;
 
-          if (
-            payload?.status === 403 &&
-            payload.errorCode === "ACCOUNT_BLOCKED" &&
-            (url.includes("/auth/me") || url.includes("/auth/establishsession"))
-          ) {
-            handleBlockedAccount(payload.message);
-            return Promise.reject(error);
-          }
+          if (!url.includes("/auth/login") && !url.includes("/auth/signup")) {
+            clearLocalSessionState();
 
-          if (payload?.status === 401) {
-            if (url.includes("/auth/me")) {
-              if (wasSignedInRef.current) {
-                clearLocalSessionState();
-              }
-            } else if (
-              wasSignedInRef.current &&
-              !url.includes("/auth/login") &&
-              !url.includes("/auth/signup") &&
-              !url.includes("/auth/logout") &&
-              !url.includes("/auth/establishsession") &&
-              !checkingMeRef.current
-            ) {
-              checkingMeRef.current = true;
-              try {
-                await refreshUser();
-              } catch {
-                // Handled inside refreshUser
-              } finally {
-                checkingMeRef.current = false;
-              }
+            if (wasSignedIn || (url.includes("/auth/me") && Boolean(message))) {
+              navigateRef.current("/login", {
+                replace: true,
+                state: message ? { authError: message } : undefined,
+              });
             }
           }
         }
@@ -171,7 +116,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       responseInterceptorManager.eject(interceptorId);
     };
-  }, [clearLocalSessionState, handleBlockedAccount, refreshUser]);
+  }, [clearLocalSessionState]);
 
   const signOut = async () => {
     try {

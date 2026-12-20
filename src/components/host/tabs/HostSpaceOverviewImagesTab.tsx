@@ -3,7 +3,7 @@ import { Space } from "@/types/host";
 import { ImagePlus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import api from "@/services/api";
+import api, { getErrorMessage } from "@/services/api";
 
 interface HostSpaceOverviewImagesTabProps {
   space: Space;
@@ -47,10 +47,8 @@ const HostSpaceOverviewImagesTab = ({
 
       toast.success("Images updated!");
       onChanged();
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.message ?? "Failed to upload images"
-      );
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     } finally {
       setUploadingImage(false);
 
@@ -75,10 +73,8 @@ const HostSpaceOverviewImagesTab = ({
 
       toast.success("Image removed");
       onChanged();
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.message ?? "Failed to remove image"
-      );
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     }
   };
 
