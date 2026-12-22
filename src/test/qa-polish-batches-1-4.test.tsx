@@ -267,7 +267,8 @@ describe("QA Polish Batches 1-4 Regression Suite", () => {
         <SummaryCards listingsCount={17} totalBookings={17} totalEarnings={1731} avgRating="4.5" />
       </TooltipProvider>,
     );
-    expect(container.firstElementChild?.className).toContain("md:grid-cols-4");
+    expect(container.firstElementChild?.className).toContain("grid-cols-2");
+    expect(container.firstElementChild?.className).toContain("lg:grid-cols-4");
     expect(container.firstElementChild?.className).not.toContain("md:grid-cols-5");
 
     render(

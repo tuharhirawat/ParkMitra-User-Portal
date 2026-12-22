@@ -10,10 +10,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
+import { motion, useReducedMotion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import ReduceTimeConfirmationModal from "@/components/booking/ReduceTimeConfirmationModal";
 import RescheduleConfirmationModal from "@/components/booking/RescheduleConfirmationModal";
 import api, { getErrorMessage } from "@/services/api";
@@ -75,6 +77,7 @@ const MyBookingsPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const prefersReducedMotion = useReducedMotion();
   const userId = user?.userId ?? null;
   useRazorpayScript();
 
@@ -626,10 +629,21 @@ const MyBookingsPage = () => {
 
   const rescheduleTimezone = rescheduleBooking?.spaceTimezone;
 
+  const tabIndicatorTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 400, damping: 35, mass: 0.7 };
+
   const renderBookingCard = (booking: Booking, showActions: boolean) => {
+    const isActiveBooking = booking.computedStatus === "active";
 
     return (
-      <div key={booking.id} className={`bg-card rounded-2xl p-6 card-shadow flex flex-col gap-4 ${booking.computedStatus === "active" ? "ring-2 ring-green-500/30" : ""}`}>
+      <article
+        key={booking.id}
+        className={cn(
+          "bg-card border rounded-card p-4 sm:p-5 card-shadow flex flex-col gap-3.5 transition-colors [transition-duration:140ms] ease-oxford",
+          isActiveBooking ? "border-success-border ring-1 ring-success-border/60" : "border-border",
+        )}
+      >
         <BookingCard
           booking={booking}
           showActions={showActions}
@@ -651,147 +665,200 @@ const MyBookingsPage = () => {
             }}
           />
         )}
-      </div>
+      </article>
     );
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <div>
-        <div className="container mx-auto px-4">
-          <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-8">My Bookings</h1>
+      <div className="mx-auto max-w-[1160px] px-4 sm:px-6 pt-6 sm:pt-8 pb-10">
+        <h1 className="font-display text-[30px] leading-tight font-semibold tracking-tight text-foreground mb-5">
+          My Bookings
+        </h1>
 
-          <Tabs
-            value={activeTab}
-            onValueChange={(value) => setActiveTab(value as BookingTab)}
-            className="space-y-6"
-          >
-            <TabsList className="grid w-full max-w-md grid-cols-2">
-              <TabsTrigger value={BookingTab.active} className="tabular-nums gap-1.5">
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as BookingTab)}
+          className="space-y-4"
+        >
+          <TabsList className="grid w-full sm:w-[320px] grid-cols-2 h-auto p-1 rounded-control bg-muted border border-border/70">
+            <TabsTrigger
+              value={BookingTab.active}
+              className={cn(
+                "relative min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-[5px] text-sm font-medium tabular-nums gap-1.5 transition-colors [transition-duration:160ms] ease-oxford",
+                "bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+                "text-muted-foreground hover:text-foreground data-[state=active]:text-primary data-[state=active]:font-semibold",
+              )}
+            >
+              {activeTab === BookingTab.active && (
+                <motion.span
+                  layoutId="my-bookings-tab-indicator"
+                  transition={tabIndicatorTransition}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-[5px] bg-card shadow-sm border border-border/60"
+                >
+                  <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-primary" />
+                </motion.span>
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1.5">
                 <span>Active</span>
                 {loadingCounts ? (
-                  <span className="text-xs text-muted-foreground" aria-label="Loading active count">
+                  <span className="text-xs font-normal text-muted-foreground" aria-label="Loading active count">
                     (Loading)
                   </span>
                 ) : (
                   <span>({activeCount})</span>
                 )}
-              </TabsTrigger>
+              </span>
+            </TabsTrigger>
 
-              <TabsTrigger value={BookingTab.history} className="tabular-nums gap-1.5">
+            <TabsTrigger
+              value={BookingTab.history}
+              className={cn(
+                "relative min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-[5px] text-sm font-medium tabular-nums gap-1.5 transition-colors [transition-duration:160ms] ease-oxford",
+                "bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+                "text-muted-foreground hover:text-foreground data-[state=active]:text-primary data-[state=active]:font-semibold",
+              )}
+            >
+              {activeTab === BookingTab.history && (
+                <motion.span
+                  layoutId="my-bookings-tab-indicator"
+                  transition={tabIndicatorTransition}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-[5px] bg-card shadow-sm border border-border/60"
+                >
+                  <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-primary" />
+                </motion.span>
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1.5">
                 <span>History</span>
                 {loadingCounts ? (
-                  <span className="text-xs text-muted-foreground" aria-label="Loading history count">
+                  <span className="text-xs font-normal text-muted-foreground" aria-label="Loading history count">
                     (Loading)
                   </span>
                 ) : (
                   <span>({historyCount})</span>
                 )}
-              </TabsTrigger>
-            </TabsList>
+              </span>
+            </TabsTrigger>
+          </TabsList>
 
-            <TabsContent value={BookingTab.active}>
-              <MyBookingsToolbar
-                tab={BookingTab.active}
-                state={activeState}
-                onUpdate={(patch) => updateTabState(BookingTab.active, patch)}
-                onClearAll={() => clearTabFilters(BookingTab.active)}
-              />
+          <TabsContent value={BookingTab.active} className="mt-0 focus-visible:outline-none">
+            <MyBookingsToolbar
+              tab={BookingTab.active}
+              state={activeState}
+              onUpdate={(patch) => updateTabState(BookingTab.active, patch)}
+              onClearAll={() => clearTabFilters(BookingTab.active)}
+            />
 
-              {activeQuery.isLoading ? (
-                <div className="space-y-4">
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <BookingCardSkeleton key={index} />
-                  ))}
+            {activeQuery.isLoading ? (
+              <div className="space-y-3 sm:space-y-4">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <BookingCardSkeleton key={index} />
+                ))}
+              </div>
+            ) : (activeQuery.data?.items?.length ?? 0) === 0 ? (
+              hasActiveFilters(BookingTab.active, activeState) ? (
+                <div className="bg-card border border-border rounded-card text-center py-12 px-6 space-y-3">
+                  <p className="text-muted-foreground text-base">
+                    No bookings match your filters
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="min-h-[44px] sm:min-h-[40px]"
+                    onClick={() => clearTabFilters(BookingTab.active)}
+                  >
+                    Clear all
+                  </Button>
                 </div>
-              ) : (activeQuery.data?.items?.length ?? 0) === 0 ? (
-                hasActiveFilters(BookingTab.active, activeState) ? (
-                  <div className="text-center py-16 space-y-4">
-                    <p className="text-muted-foreground text-lg">
-                      No bookings match your filters
-                    </p>
-                    <Button variant="outline" onClick={() => clearTabFilters(BookingTab.active)}>
-                      Clear all
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-16">
-                    <p className="text-muted-foreground text-lg mb-4">
-                      No active bookings.
-                    </p>
-                    <Button onClick={() => navigate("/search")}>Find Parking</Button>
-                  </div>
-                )
               ) : (
-                <div
-                  className={`space-y-4 transition-opacity ${
-                    activeQuery.isPlaceholderData ? "opacity-60 pointer-events-none" : ""
-                  }`}
-                >
-                  {(activeQuery.data?.items ?? []).map((b) => renderBookingCard(b, true))}
+                <div className="bg-card border border-border rounded-card text-center py-12 px-6 space-y-4">
+                  <p className="text-muted-foreground text-base">
+                    No active bookings.
+                  </p>
+                  <Button
+                    className="min-h-[44px] sm:min-h-[40px]"
+                    onClick={() => navigate("/search")}
+                  >
+                    Find Parking
+                  </Button>
                 </div>
-              )}
+              )
+            ) : (
+              <div
+                className={cn(
+                  "space-y-3 sm:space-y-4 transition-opacity [transition-duration:120ms]",
+                  activeQuery.isPlaceholderData ? "opacity-60 pointer-events-none" : "opacity-100",
+                )}
+              >
+                {(activeQuery.data?.items ?? []).map((b) => renderBookingCard(b, true))}
+              </div>
+            )}
 
-              {!activeQuery.isLoading && (activeQuery.data?.items?.length ?? 0) > 0 && (
-                <BookingPagination
-                  page={activeState.page}
-                  totalPages={activeQuery.data?.totalPages ?? 1}
-                  onPageChange={(nextPage) => updateTabState(BookingTab.active, { page: nextPage })}
-                />
-              )}
-            </TabsContent>
-
-            <TabsContent value={BookingTab.history}>
-              <MyBookingsToolbar
-                tab={BookingTab.history}
-                state={historyState}
-                onUpdate={(patch) => updateTabState(BookingTab.history, patch)}
-                onClearAll={() => clearTabFilters(BookingTab.history)}
+            {!activeQuery.isLoading && (activeQuery.data?.items?.length ?? 0) > 0 && (
+              <BookingPagination
+                page={activeState.page}
+                totalPages={activeQuery.data?.totalPages ?? 1}
+                onPageChange={(nextPage) => updateTabState(BookingTab.active, { page: nextPage })}
               />
+            )}
+          </TabsContent>
 
-              {historyQuery.isLoading ? (
-                <div className="space-y-4">
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <BookingCardSkeleton key={index} />
-                  ))}
+          <TabsContent value={BookingTab.history} className="mt-0 focus-visible:outline-none">
+            <MyBookingsToolbar
+              tab={BookingTab.history}
+              state={historyState}
+              onUpdate={(patch) => updateTabState(BookingTab.history, patch)}
+              onClearAll={() => clearTabFilters(BookingTab.history)}
+            />
+
+            {historyQuery.isLoading ? (
+              <div className="space-y-3 sm:space-y-4">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <BookingCardSkeleton key={index} />
+                ))}
+              </div>
+            ) : (historyQuery.data?.items?.length ?? 0) === 0 ? (
+              hasActiveFilters(BookingTab.history, historyState) ? (
+                <div className="bg-card border border-border rounded-card text-center py-12 px-6 space-y-3">
+                  <p className="text-muted-foreground text-base">
+                    No bookings match your filters
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="min-h-[44px] sm:min-h-[40px]"
+                    onClick={() => clearTabFilters(BookingTab.history)}
+                  >
+                    Clear all
+                  </Button>
                 </div>
-              ) : (historyQuery.data?.items?.length ?? 0) === 0 ? (
-                hasActiveFilters(BookingTab.history, historyState) ? (
-                  <div className="text-center py-16 space-y-4">
-                    <p className="text-muted-foreground text-lg">
-                      No bookings match your filters
-                    </p>
-                    <Button variant="outline" onClick={() => clearTabFilters(BookingTab.history)}>
-                      Clear all
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-16">
-                    <p className="text-muted-foreground text-lg">
-                      No booking history yet.
-                    </p>
-                  </div>
-                )
               ) : (
-                <div
-                  className={`space-y-4 transition-opacity ${
-                    historyQuery.isPlaceholderData ? "opacity-60 pointer-events-none" : ""
-                  }`}
-                >
-                  {(historyQuery.data?.items ?? []).map((b) => renderBookingCard(b, false))}
+                <div className="bg-card border border-border rounded-card text-center py-12 px-6">
+                  <p className="text-muted-foreground text-base">
+                    No booking history yet.
+                  </p>
                 </div>
-              )}
+              )
+            ) : (
+              <div
+                className={cn(
+                  "space-y-3 sm:space-y-4 transition-opacity [transition-duration:120ms]",
+                  historyQuery.isPlaceholderData ? "opacity-60 pointer-events-none" : "opacity-100",
+                )}
+              >
+                {(historyQuery.data?.items ?? []).map((b) => renderBookingCard(b, false))}
+              </div>
+            )}
 
-              {!historyQuery.isLoading && (historyQuery.data?.items?.length ?? 0) > 0 && (
-                <BookingPagination
-                  page={historyState.page}
-                  totalPages={historyQuery.data?.totalPages ?? 1}
-                  onPageChange={(nextPage) => updateTabState(BookingTab.history, { page: nextPage })}
-                />
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
+            {!historyQuery.isLoading && (historyQuery.data?.items?.length ?? 0) > 0 && (
+              <BookingPagination
+                page={historyState.page}
+                totalPages={historyQuery.data?.totalPages ?? 1}
+                onPageChange={(nextPage) => updateTabState(BookingTab.history, { page: nextPage })}
+              />
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* Reschedule Dialog */}
@@ -834,27 +901,27 @@ const MyBookingsPage = () => {
           }
         }}
       >
-        <DialogContent className="w-[92vw] max-w-md rounded-2xl p-4 sm:p-6">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-dialog p-5 sm:p-6">
           <DialogHeader>
-            <DialogTitle className="font-display text-lg">Cancel Booking</DialogTitle>
+            <DialogTitle className="font-display text-lg font-semibold">Cancel Booking</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
             {cancelPreviewLoading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
+              <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-3 rounded-control bg-muted/60 border border-border px-3">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
                 <span>Checking refund details...</span>
               </div>
             ) : cancelPreviewError ? (
-              <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 text-sm text-destructive">
+              <div role="alert" className="bg-danger-surface border border-danger-border rounded-control p-3 text-sm text-danger">
                 {cancelPreviewError}
               </div>
             ) : cancelPreview && !cancelPreview.canCancel ? (
-              <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 text-sm text-destructive">
+              <div role="alert" className="bg-danger-surface border border-danger-border rounded-control p-3 text-sm text-danger">
                 {cancelPreview.message || "This booking cannot be cancelled."}
               </div>
             ) : cancelPreview ? (
-              <p className="text-sm text-foreground leading-relaxed">
+              <p className="text-sm text-foreground leading-relaxed tabular-nums">
                 {cancelPreview.refundPercent === 0
                   ? "You will not get a refund for this cancellation."
                   : `You paid ${formatRupees(cancelPreview.amountPaid)}. If you cancel now you will get ${cancelPreview.refundPercent}% back (${formatRupees(cancelPreview.refundAmount)}).`}
@@ -862,10 +929,11 @@ const MyBookingsPage = () => {
             ) : null}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+          <DialogFooter className="gap-2 sm:gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
+              className="min-h-[44px] sm:min-h-[40px]"
               disabled={Boolean(cancelling)}
               onClick={() => setCancelBookingId(null)}
             >
@@ -874,6 +942,7 @@ const MyBookingsPage = () => {
             <Button
               type="button"
               variant="destructive"
+              className="min-h-[44px] sm:min-h-[40px]"
               disabled={
                 cancelPreviewLoading ||
                 Boolean(cancelPreviewError) ||
@@ -884,7 +953,7 @@ const MyBookingsPage = () => {
             >
               {cancelling ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
                   Cancelling...
                 </>
               ) : (

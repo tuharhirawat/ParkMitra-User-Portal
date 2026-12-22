@@ -33,30 +33,42 @@ const HostSpaceOverviewEarningsTab = ({ spaceId }: HostSpaceOverviewEarningsTabP
   }, [spaceId]);
 
   return (
-    <div className="bg-card border border-border rounded-card p-6 space-y-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-semibold text-foreground">Earnings — last 6 months</h3>
+    <div className="bg-card border border-border rounded-card p-4 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h3 className="font-display font-semibold text-foreground">Earnings — last 6 months</h3>
         {loading ? (
           <span className="text-sm text-muted-foreground" role="status">
             Loading...
           </span>
         ) : (
-          <span className="text-xl font-bold text-foreground tabular-nums">
+          <span className="text-xl font-semibold text-foreground tabular-nums">
             ₹{totalEarnings.toLocaleString("en-IN")}
           </span>
         )}
       </div>
-      <div className="h-64">
+      <div className="h-64" role="img" aria-label="Bar chart showing earnings over the last 6 months">
         {loading ? (
           <Skeleton className="w-full h-full rounded-media" />
+        ) : earningsOverTime.length === 0 ? (
+          <div className="h-full flex items-center justify-center rounded-media border border-dashed border-border text-sm text-muted-foreground">
+            No earnings data available yet.
+          </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={earningsOverTime}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} className="opacity-20" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(v: number) => [`₹${v.toLocaleString("en-IN")}`, "Earnings"]} />
-              <Bar dataKey="earnings" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <XAxis dataKey="month" tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} axisLine={{ stroke: "hsl(var(--border))" }} tickLine={false} />
+              <YAxis tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "hsl(var(--popover))",
+                  borderColor: "hsl(var(--border))",
+                  borderRadius: "7px",
+                  color: "hsl(var(--popover-foreground))",
+                }}
+                formatter={(v: number) => [`₹${v.toLocaleString("en-IN")}`, "Earnings"]}
+              />
+              <Bar dataKey="earnings" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         )}

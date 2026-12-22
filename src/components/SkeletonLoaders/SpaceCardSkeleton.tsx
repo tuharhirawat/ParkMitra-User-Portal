@@ -1,19 +1,26 @@
-const SpaceCardSkeleton = () => {
-  return (
-    <div className="bg-card rounded-2xl p-5 card-shadow space-y-4 animate-pulse">
-      <div className="h-36 rounded-xl bg-muted" />
-      <div className="space-y-2">
-        <div className="h-4 w-2/3 rounded bg-muted" />
-        <div className="h-3 w-1/2 rounded bg-muted" />
-      </div>
-      <div className="flex gap-4">
-        <div className="h-3 w-12 rounded bg-muted" />
-        <div className="h-3 w-16 rounded bg-muted" />
-        <div className="h-3 w-14 rounded bg-muted" />
-      </div>
-      <div className="h-9 w-full rounded-lg bg-muted" />
+const SpaceCardSkeleton = () => (
+  <div
+    aria-hidden="true"
+    className="bg-card border border-border rounded-card p-4 h-full flex flex-col gap-3"
+  >
+    <div className="aspect-[16/10] rounded-media skeleton-shimmer shrink-0" />
+    <div className="flex items-center gap-1.5">
+      <div className="h-5 w-16 rounded-status skeleton-shimmer" />
+      <div className="h-5 w-20 rounded-status skeleton-shimmer" />
     </div>
-  );
-};
+    <div className="space-y-1.5">
+      <div className="h-4 w-3/4 rounded-control skeleton-shimmer" />
+      <div className="h-3.5 w-1/2 rounded-control skeleton-shimmer" />
+    </div>
+    <div className="flex items-center justify-between gap-2">
+      <div className="h-3.5 w-20 rounded skeleton-shimmer" />
+      <div className="h-3.5 w-20 rounded skeleton-shimmer" />
+    </div>
+    <div className="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-border">
+      <div className="h-3.5 w-28 rounded skeleton-shimmer" />
+      <div className="h-4 w-16 rounded skeleton-shimmer" />
+    </div>
+  </div>
+);
 
 export default SpaceCardSkeleton;

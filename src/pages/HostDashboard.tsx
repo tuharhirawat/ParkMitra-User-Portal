@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -18,10 +19,12 @@ import { useHostPayoutAccount, useHostPayoutSummary, useSaveHostPayoutAccount } 
 import type { UpsertHostPayoutAccountRequest } from "@/types/hostPayout";
 import { HOST_DASHBOARD_PAGE_SIZE } from "@/constants/hostDashboardConstants";
 import Pagination from "@/components/Pagination";
+import { cn } from "@/lib/utils";
 
 const HostDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
 
   const [activeTab, setActiveTab] = useState<"spaces" | "payouts">("spaces");
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
@@ -124,34 +127,38 @@ const HostDashboard = () => {
     }
   };
 
+  const tabUnderlineTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 400, damping: 35, mass: 0.7 };
+
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8 space-y-6">
-        <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10 space-y-6">
+        <h1 className="font-display text-[30px] leading-tight font-semibold tracking-tight text-foreground">
           Host Dashboard
         </h1>
 
         {payoutSummaryQuery.data && !payoutSummaryQuery.data.hasPayoutAccount && (
           <div role="status" className="bg-warning-surface border border-warning-border rounded-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <AlertTriangle className="w-5 h-5 text-warning shrink-0" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">Add your payout details so we can pay you</p>
             </div>
-            <Button type="button" size="sm" onClick={openAccountForm} className="min-h-[44px] px-4 shrink-0">
+            <Button type="button" size="sm" onClick={openAccountForm} className="min-h-[44px] sm:min-h-[40px] px-4 shrink-0">
               Add payout details
             </Button>
           </div>
         )}
 
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-hidden="true">
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="bg-card rounded-2xl p-5 card-shadow animate-pulse space-y-2"
+                className="bg-card border border-border rounded-card p-4 sm:p-5 space-y-2.5"
               >
-                <div className="h-3 w-16 rounded bg-muted" />
-                <div className="h-6 w-10 rounded bg-muted" />
+                <div className="h-4 w-24 rounded skeleton-shimmer" />
+                <div className="h-8 w-16 rounded-control skeleton-shimmer" />
               </div>
             ))}
           </div>
@@ -171,46 +178,62 @@ const HostDashboard = () => {
         <Tabs
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as "spaces" | "payouts")}
-          className="space-y-6"
+          className="space-y-5"
         >
-          <TabsList className="w-full sm:w-auto justify-start overflow-x-auto flex-nowrap h-auto p-1">
-            <TabsTrigger
-              value="spaces"
-              className="whitespace-nowrap min-h-[40px] px-4"
-            >
-              My Spaces
-            </TabsTrigger>
-            <TabsTrigger
-              value="payouts"
-              className="whitespace-nowrap min-h-[40px] px-4"
-            >
-              Payouts
-            </TabsTrigger>
+          <TabsList className="w-full justify-start overflow-x-auto flex-nowrap h-auto p-0 bg-transparent rounded-none border-b border-border gap-1">
+            {(
+              [
+                { value: "spaces", label: "My Spaces" },
+                { value: "payouts", label: "Payouts" },
+              ] as const
+            ).map((tab) => {
+              const isSelected = activeTab === tab.value;
+              return (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  className={cn(
+                    "relative whitespace-nowrap min-h-[44px] px-4 py-2.5 rounded-none bg-transparent text-sm font-medium transition-colors [transition-duration:200ms] ease-oxford",
+                    "data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+                    "text-muted-foreground hover:text-foreground data-[state=active]:text-primary data-[state=active]:font-semibold",
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  {isSelected && (
+                    <motion.span
+                      layoutId="host-dashboard-tab-underline"
+                      transition={tabUnderlineTransition}
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-primary"
+                    />
+                  )}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
 
-          <TabsContent value="spaces" className="mt-0">
+          <TabsContent value="spaces" className="mt-0 focus-visible:outline-none">
             {selectedSpace ? (
               <HostDashboardSpaceOverview
                 space={selectedSpace}
                 onBack={() => setSelectedSpaceId(null)}
                 onChanged={fetchAll}
-                onOpenPayoutAccountForm={openAccountForm}
               />
             ) : loading ? (
               <div className="space-y-4">
-                <h2 className="font-semibold text-foreground text-lg">
+                <h2 className="font-display font-semibold text-foreground text-lg">
                   My Spaces
                 </h2>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <SpaceCardSkeleton key={i} />
                   ))}
                 </div>
               </div>
             ) : spaceCards.length === 0 ? (
-              <div className="text-center py-16">
-                <p className="text-muted-foreground text-lg mb-4">
+              <div className="bg-card border border-border rounded-card text-center py-14 px-6 space-y-4">
+                <p className="text-muted-foreground text-base">
                   You haven't listed any parking spaces yet.
                 </p>
 
@@ -223,11 +246,11 @@ const HostDashboard = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                <h2 className="font-semibold text-foreground text-lg">
+                <h2 className="font-display font-semibold text-foreground text-lg">
                   My Spaces
                 </h2>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                   {spaceCards.map((spaceCard) => (
                     <SpaceCard
                       key={spaceCard.id}
@@ -246,15 +269,15 @@ const HostDashboard = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="payouts" className="mt-0">
+          <TabsContent value="payouts" className="mt-0 focus-visible:outline-none">
             <PayoutsTab onOpenAccountForm={openAccountForm} />
           </TabsContent>
         </Tabs>
 
         <Dialog open={accountDialogOpen} onOpenChange={(open) => { setAccountDialogOpen(open); if (!open) setAccountError(null); }}>
-          <DialogContent className="w-[calc(100%-1rem)] max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-6">
+          <DialogContent className="w-[calc(100vw-2rem)] max-w-lg max-h-[88vh] overflow-y-auto rounded-dialog p-5 sm:p-6">
             <DialogHeader>
-              <DialogTitle className="font-display text-xl">
+              <DialogTitle className="font-display text-xl font-semibold">
                 {payoutAccountQuery.data?.hasAccount ? "Edit Payout Details" : "Add Payout Details"}
               </DialogTitle>
               <DialogDescription>

@@ -79,20 +79,20 @@ const HostSpaceOverviewImagesTab = ({
   };
 
   return (
-    <div className="bg-card rounded-2xl p-6 card-shadow space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-foreground">
+    <div className="bg-card border border-border rounded-card p-4 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-display font-semibold text-foreground tabular-nums">
           Photos ({space.imageUrls?.length || 0}/5)
         </h3>
 
         <Button
           size="sm"
           variant="outline"
-          className="gap-1"
+          className="gap-1.5 min-h-[44px] sm:min-h-[38px]"
           disabled={uploadingImage}
           onClick={() => imageInputRef.current?.click()}
         >
-          <ImagePlus className="w-3.5 h-3.5" />
+          <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
           {uploadingImage ? "Uploading..." : "Add Images"}
         </Button>
 
@@ -111,19 +111,21 @@ const HostSpaceOverviewImagesTab = ({
           {space.imageUrls.map((url, i) => (
             <div
               key={i}
-              className="relative aspect-square rounded-lg overflow-hidden group"
+              className="relative aspect-[16/10] rounded-media overflow-hidden border border-border bg-muted group"
             >
               <img
                 src={url}
-                alt=""
+                alt={`${space.title} photo ${i + 1}`}
                 className="w-full h-full object-cover"
               />
 
               <button
+                type="button"
+                aria-label={`Remove photo ${i + 1}`}
                 onClick={() => handleRemoveImage(i)}
-                className="absolute top-1.5 right-1.5 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute top-1.5 right-1.5 bg-destructive text-destructive-foreground rounded-control p-1.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-opacity [transition-duration:150ms]"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           ))}

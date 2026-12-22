@@ -8,30 +8,34 @@ interface AnalyticsTabProps {
 }
 
 const AnalyticsTab = ({ chartConfig, bookingsPerListing, peakHours }: AnalyticsTabProps) => (
-  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div className="bg-card rounded-2xl p-6 card-shadow">
-      <h3 className="font-bold text-foreground mb-4">Bookings Per Listing</h3>
-      <ChartContainer config={chartConfig} className="h-64 w-full">
-        <BarChart data={bookingsPerListing}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-          <YAxis />
-          <ChartTooltip content={<ChartTooltipContent />} />
-          <Bar dataKey="bookings" fill="var(--color-bookings)" radius={[4, 4, 0, 0]} />
-        </BarChart>
-      </ChartContainer>
+  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+    <div className="bg-card border border-border rounded-card p-4 sm:p-6">
+      <h3 className="font-display font-semibold text-foreground mb-4">Bookings Per Listing</h3>
+      <div role="img" aria-label="Bar chart showing bookings per listing">
+        <ChartContainer config={chartConfig} className="h-64 w-full">
+          <BarChart data={bookingsPerListing}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+            <XAxis dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={{ stroke: "hsl(var(--border))" }} tickLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} allowDecimals={false} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="bookings" fill="var(--color-bookings)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+          </BarChart>
+        </ChartContainer>
+      </div>
     </div>
-    <div className="bg-card rounded-2xl p-6 card-shadow">
-      <h3 className="font-bold text-foreground mb-4">Peak Booking Hours</h3>
-      <ChartContainer config={chartConfig} className="h-64 w-full">
-        <BarChart data={peakHours}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="hour" tick={{ fontSize: 10 }} interval={2} />
-          <YAxis />
-          <ChartTooltip content={<ChartTooltipContent />} />
-          <Bar dataKey="bookings" fill="var(--color-bookings)" radius={[4, 4, 0, 0]} />
-        </BarChart>
-      </ChartContainer>
+    <div className="bg-card border border-border rounded-card p-4 sm:p-6">
+      <h3 className="font-display font-semibold text-foreground mb-4">Peak Booking Hours</h3>
+      <div role="img" aria-label="Bar chart showing peak booking hours">
+        <ChartContainer config={chartConfig} className="h-64 w-full">
+          <BarChart data={peakHours}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+            <XAxis dataKey="hour" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={{ stroke: "hsl(var(--border))" }} tickLine={false} interval={2} />
+            <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} allowDecimals={false} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="bookings" fill="var(--color-bookings)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+          </BarChart>
+        </ChartContainer>
+      </div>
     </div>
   </div>
 );

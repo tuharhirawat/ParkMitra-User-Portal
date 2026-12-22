@@ -1,5 +1,6 @@
 import { useState, lazy, Suspense } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { useSpaceReviewSummary } from "@/hooks/useSpaceReviewSummary";
 import { SpaceReviewSummary } from "@/types/host";
 
@@ -15,12 +16,12 @@ interface RatingBarProps {
   label: string;
   count: number;
   total: number;
-};
+}
 
 interface MetricProps {
   label: string;
   value: string | number;
-};
+}
 
 const HostSpaceOverviewReviewsTab = ({ spaceId }: HostSpaceOverviewReviewsTabProps) => {
   const { space, loading } = useSpaceReviewSummary(spaceId);
@@ -36,7 +37,7 @@ const HostSpaceOverviewReviewsTab = ({ spaceId }: HostSpaceOverviewReviewsTabPro
 
   if (loading) {
     return (
-      <div className="py-10 text-center text-muted-foreground">
+      <div className="bg-card border border-border rounded-card py-10 text-center text-sm text-muted-foreground">
         Loading reviews...
       </div>
     );
@@ -44,7 +45,7 @@ const HostSpaceOverviewReviewsTab = ({ spaceId }: HostSpaceOverviewReviewsTabPro
 
   if (!space) {
     return (
-      <div className="py-10 text-center text-muted-foreground">
+      <div className="bg-card border border-border rounded-card py-10 text-center text-sm text-muted-foreground">
         No reviews yet.
       </div>
     );
@@ -61,10 +62,11 @@ const HostSpaceOverviewReviewsTab = ({ spaceId }: HostSpaceOverviewReviewsTabPro
         open={!!selectedSpace}
         onOpenChange={handleCloseModal}
       >
-        <DialogContent className="w-[95vw] sm:max-w-2xl lg:max-w-4xl max-h-[85vh] overflow-hidden rounded-2xl p-0">
+        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-2xl lg:max-w-3xl max-h-[85vh] overflow-hidden rounded-dialog p-0">
+          <DialogTitle className="sr-only">Customer Reviews</DialogTitle>
           <Suspense
             fallback={
-              <div className="p-8 text-center">
+              <div className="p-8 text-center text-sm text-muted-foreground">
                 Loading feedback...
               </div>
             }
@@ -79,12 +81,11 @@ const HostSpaceOverviewReviewsTab = ({ spaceId }: HostSpaceOverviewReviewsTabPro
       </Dialog>
     </div>
   );
-}
+};
 
 const SpaceReviewCard = ({ space, onFeedbackClick }: {
   space: SpaceReviewSummary; onFeedbackClick: (id: string) => void;
 }) => {
-
   const lowRatings = space.oneStar + space.twoStar;
   const positiveRatio = space.reviewCount > 0
     ? `${Math.round(
@@ -107,18 +108,18 @@ const SpaceReviewCard = ({ space, onFeedbackClick }: {
   ];
 
   return (
-    <div className="rounded-2xl border bg-card p-6 card-shadow">
-      <div className="mb-4 flex justify-between">
-        <div>
-          <h3 className="text-xl font-semibold">{space.title}</h3>
+    <div className="rounded-card border border-border bg-card p-4 sm:p-6 space-y-5">
+      <div>
+        <h3 className="font-display text-lg sm:text-xl font-semibold text-foreground break-words">
+          {space.title}
+        </h3>
 
-          <p className="text-sm text-muted-foreground">
-            {space.reviewCount} customer reviews
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
+          {space.reviewCount} customer reviews
+        </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {metrics.map((metric) => (
           <Metric
             key={metric.label}
@@ -128,7 +129,7 @@ const SpaceReviewCard = ({ space, onFeedbackClick }: {
         ))}
       </div>
 
-      <div className="mt-6 space-y-3">
+      <div className="space-y-3 pt-2 border-t border-border">
         {ratings.map((rating) => (
           <RatingBar
             key={rating.label}
@@ -139,13 +140,15 @@ const SpaceReviewCard = ({ space, onFeedbackClick }: {
         ))}
       </div>
 
-      <div className="pt-5">
-        <button
+      <div className="pt-2 border-t border-border">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-[44px] sm:min-h-[40px]"
           onClick={() => onFeedbackClick(space.spaceId)}
-          className="rounded-xl border px-4 py-2 transition hover:bg-muted"
         >
           Customer Feedback
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -153,34 +156,34 @@ const SpaceReviewCard = ({ space, onFeedbackClick }: {
 
 const Metric = ({ label, value }: MetricProps) => {
   return (
-    <div className="rounded-xl bg-muted/30 p-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="rounded-control bg-muted/50 border border-border/70 p-4">
+      <p className="text-xs font-medium text-muted-foreground">
         {label}
       </p>
 
-      <p className="text-xl font-semibold">
+      <p className="text-xl font-semibold text-foreground tabular-nums mt-1">
         {value}
       </p>
     </div>
   );
 };
 
-const RatingBar = ({ label, count, total } : RatingBarProps) => {
+const RatingBar = ({ label, count, total }: RatingBarProps) => {
   const width = total > 0
     ? (count / total) * 100
     : 0;
 
   return (
     <div>
-      <div className="mb-1 flex justify-between text-sm">
-        <span>{label}</span>
-        <span>{count}</span>
+      <div className="mb-1 flex justify-between text-sm tabular-nums">
+        <span className="text-foreground font-medium">{label}</span>
+        <span className="text-muted-foreground">{count}</span>
       </div>
 
-      <div className="h-2 rounded-full bg-muted">
+      <div className="h-2 rounded-full bg-muted overflow-hidden">
         <div
           style={{ width: `${width}%` }}
-          className="h-2 rounded-full bg-primary transition-all"
+          className="h-2 rounded-full bg-primary transition-[width] [transition-duration:220ms] ease-oxford"
         />
       </div>
     </div>

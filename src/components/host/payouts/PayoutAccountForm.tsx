@@ -152,7 +152,7 @@ const PayoutAccountForm = ({
           placeholder="Full name as on bank account" value={values.accountHolder}
           onChange={(e) => setField("accountHolder", e.target.value)} disabled={isSubmitting}
           aria-describedby={errors.accountHolder ? errId("holder") : undefined} className="min-h-[44px]" />
-        {errors.accountHolder && <p id={errId("holder")} className="text-xs text-destructive">{errors.accountHolder}</p>}
+        {errors.accountHolder && <p id={errId("holder")} className="text-xs text-danger">{errors.accountHolder}</p>}
       </div>
 
       <div className="space-y-1.5">
@@ -163,7 +163,7 @@ const PayoutAccountForm = ({
           aria-describedby={[isEdit ? id("acc-help") : "", errors.accountNumber ? errId("acc") : ""].filter(Boolean).join(" ") || undefined}
           className="min-h-[44px] tabular-nums" />
         {isEdit && <p id={id("acc-help")} className="text-xs text-muted-foreground">Leave blank to keep the saved one</p>}
-        {errors.accountNumber && <p id={errId("acc")} className="text-xs text-destructive">{errors.accountNumber}</p>}
+        {errors.accountNumber && <p id={errId("acc")} className="text-xs text-danger">{errors.accountNumber}</p>}
       </div>
 
       {(!isEdit || values.accountNumber.trim().length > 0) && (
@@ -174,7 +174,7 @@ const PayoutAccountForm = ({
             onChange={(e) => setField("confirmAccountNumber", e.target.value.replace(/\D/g, ""))}
             onPaste={(e) => e.preventDefault()} disabled={isSubmitting}
             aria-describedby={errors.confirmAccountNumber ? errId("acc2") : undefined} className="min-h-[44px] tabular-nums" />
-          {errors.confirmAccountNumber && <p id={errId("acc2")} className="text-xs text-destructive">{errors.confirmAccountNumber}</p>}
+          {errors.confirmAccountNumber && <p id={errId("acc2")} className="text-xs text-danger">{errors.confirmAccountNumber}</p>}
         </div>
       )}
 
@@ -184,14 +184,14 @@ const PayoutAccountForm = ({
           <Input id={id("ifsc")} type="text" autoComplete="off" spellCheck={false} maxLength={11} placeholder="HDFC0001234"
             value={values.ifsc} onChange={(e) => setField("ifsc", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             disabled={isSubmitting} aria-describedby={errors.ifsc ? errId("ifsc") : undefined} className="min-h-[44px] uppercase tabular-nums" />
-          {errors.ifsc && <p id={errId("ifsc")} className="text-xs text-destructive">{errors.ifsc}</p>}
+          {errors.ifsc && <p id={errId("ifsc")} className="text-xs text-danger">{errors.ifsc}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={id("upi")}>UPI ID (optional)</Label>
           <Input id={id("upi")} type="text" autoComplete="off" spellCheck={false} placeholder="yourname@bank"
             value={values.upiId} onChange={(e) => setField("upiId", e.target.value)} disabled={isSubmitting}
             aria-describedby={errors.upiId ? errId("upi") : undefined} className="min-h-[44px]" />
-          {errors.upiId && <p id={errId("upi")} className="text-xs text-destructive">{errors.upiId}</p>}
+          {errors.upiId && <p id={errId("upi")} className="text-xs text-danger">{errors.upiId}</p>}
         </div>
       </div>
 
@@ -203,7 +203,7 @@ const PayoutAccountForm = ({
           aria-describedby={[isEdit ? id("pan-help") : "", errors.pan ? errId("pan") : ""].filter(Boolean).join(" ") || undefined}
           className="min-h-[44px] uppercase tabular-nums" />
         {isEdit && <p id={id("pan-help")} className="text-xs text-muted-foreground">Leave blank to keep the saved one</p>}
-        {errors.pan && <p id={errId("pan")} className="text-xs text-destructive">{errors.pan}</p>}
+        {errors.pan && <p id={errId("pan")} className="text-xs text-danger">{errors.pan}</p>}
       </div>
 
       {isEdit && values.pan.trim().length > 0 && (
@@ -213,7 +213,7 @@ const PayoutAccountForm = ({
             value={values.confirmPan} onChange={(e) => setField("confirmPan", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             onPaste={(e) => e.preventDefault()} disabled={isSubmitting}
             aria-describedby={errors.confirmPan ? errId("pan2") : undefined} className="min-h-[44px] uppercase tabular-nums" />
-          {errors.confirmPan && <p id={errId("pan2")} className="text-xs text-destructive">{errors.confirmPan}</p>}
+          {errors.confirmPan && <p id={errId("pan2")} className="text-xs text-danger">{errors.confirmPan}</p>}
         </div>
       )}
 
@@ -228,7 +228,7 @@ const PayoutAccountForm = ({
               <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">Privacy Policy</Link>
             </label>
           </div>
-          {errors.consent && <p id={errId("consent")} className="text-xs text-destructive">{errors.consent}</p>}
+          {errors.consent && <p id={errId("consent")} className="text-xs text-danger">{errors.consent}</p>}
         </div>
       )}
 

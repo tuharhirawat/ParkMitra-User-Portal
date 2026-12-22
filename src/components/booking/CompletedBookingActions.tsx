@@ -119,12 +119,12 @@ const CompletedBookingActions = ({
 
   return (
     <>
-      <div className="border-t border-border pt-4 flex flex-wrap gap-3 items-center">
+      <div className="border-t border-border/70 pt-3 flex flex-wrap gap-2 items-center">
         {/* Book Again */}
         <Button
           variant="secondary"
           size="sm"
-          className="rounded-full"
+          className="min-h-[44px] sm:min-h-[40px] px-3.5"
           onClick={() => navigate(`/space/db_${booking.spaceId}`)}
         >
           Book Again
@@ -136,15 +136,15 @@ const CompletedBookingActions = ({
           size="sm"
           className={
             isReviewed
-              ? "rounded-full gap-2 text-primary hover:bg-primary/5"
-              : "rounded-full gap-2 border-primary/20 hover:bg-primary/5 transition-colors"
+              ? "min-h-[44px] sm:min-h-[40px] px-3.5 gap-2 text-primary hover:bg-accent hover:text-accent-foreground"
+              : "min-h-[44px] sm:min-h-[40px] px-3.5 gap-2 border-primary/40 text-primary hover:bg-accent hover:text-accent-foreground"
           }
           disabled={reviewsLoading}
           onClick={handleOpenReview}
         >
           {reviewsLoading ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               Loading Review...
             </>
           ) : (
@@ -153,6 +153,7 @@ const CompletedBookingActions = ({
                 className={`w-4 h-4 ${
                   isReviewed ? "fill-primary" : ""
                 }`}
+                aria-hidden="true"
               />
 
               {isReviewed
@@ -172,7 +173,7 @@ const CompletedBookingActions = ({
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg rounded-2xl">
+        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-lg rounded-dialog p-5 sm:p-6">
           <DialogHeader>
             <DialogTitle>
               {isReviewed
@@ -181,10 +182,10 @@ const CompletedBookingActions = ({
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-5 pt-2">
+          <div className="space-y-4 pt-1">
             {/* Space */}
             <div>
-              <p className="font-semibold">
+              <p className="font-semibold text-foreground break-words">
                 {booking.spaceTitle}
               </p>
 
@@ -216,15 +217,15 @@ const CompletedBookingActions = ({
                   text: e.target.value,
                 }))
               }
-              className="bg-background/50 border-primary/10 focus-visible:ring-primary/20"
+              className="bg-card border-input focus-visible:ring-ring"
               rows={4}
             />
 
             {/* Actions */}
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
               <Button
-                variant="ghost"
-                className="rounded-full px-5"
+                variant="outline"
+                className="min-h-[44px] sm:min-h-[40px] px-5"
                 disabled={submittingReview}
                 onClick={handleCloseReview}
               >
@@ -232,7 +233,7 @@ const CompletedBookingActions = ({
               </Button>
 
               <Button
-                className="rounded-full px-5"
+                className="min-h-[44px] sm:min-h-[40px] px-5"
                 disabled={
                   submittingReview ||
                   reviewDraft.rating === 0
@@ -241,12 +242,12 @@ const CompletedBookingActions = ({
               >
                 {submittingReview ? (
                   <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <Star className="w-4 h-4 mr-2 fill-current" />
+                    <Star className="w-4 h-4 mr-2 fill-current" aria-hidden="true" />
 
                     {isReviewed
                       ? "Update Review"

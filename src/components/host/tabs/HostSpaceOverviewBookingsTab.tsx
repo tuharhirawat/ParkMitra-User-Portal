@@ -123,30 +123,36 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
 
   return (
     <div className="space-y-4">
-      <div className="bg-card rounded-2xl p-4 card-shadow">
+      <div className="bg-card border border-border rounded-card p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground">From</label>
-
+          <div className="space-y-1 flex-1 min-w-[140px] sm:flex-none">
+            <label htmlFor={`host-bookings-from-${spaceId}`} className="text-xs font-medium text-muted-foreground block">
+              From
+            </label>
             <Input
+              id={`host-bookings-from-${spaceId}`}
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-full sm:w-40"
+              className="w-full sm:w-40 min-h-[44px] sm:min-h-[40px] bg-card"
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground">To</label>
-
+          <div className="space-y-1 flex-1 min-w-[140px] sm:flex-none">
+            <label htmlFor={`host-bookings-to-${spaceId}`} className="text-xs font-medium text-muted-foreground block">
+              To
+            </label>
             <Input
+              id={`host-bookings-to-${spaceId}`}
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-full sm:w-40"
+              className="w-full sm:w-40 min-h-[44px] sm:min-h-[40px] bg-card"
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground">Sort by date</label>
+          <div className="space-y-1 w-full sm:w-auto">
+            <label htmlFor={`host-bookings-sort-${spaceId}`} className="text-xs font-medium text-muted-foreground block">
+              Sort by date
+            </label>
             <Select
               value={sortOrder}
               onValueChange={(value) =>
@@ -155,12 +161,11 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
                 )
               }
             >
-              <SelectTrigger className="w-full sm:w-40">
+              <SelectTrigger id={`host-bookings-sort-${spaceId}`} className="w-full sm:w-40 min-h-[44px] sm:min-h-[40px] bg-card">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="newest">Newest first</SelectItem>
-
                 <SelectItem value="oldest">Oldest first</SelectItem>
               </SelectContent>
             </Select>
@@ -169,6 +174,7 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
             <Button
               variant="ghost"
               size="sm"
+              className="min-h-[44px] sm:min-h-[40px] text-primary hover:text-primary-hover"
               onClick={clearDates}
             >
               Clear dates
@@ -188,11 +194,11 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
               aria-pressed={isActive}
               onClick={() => setStatusTab(tab.id)}
               className={`
-                min-h-[40px] px-4 py-2 rounded-control text-sm font-medium
+                min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-control text-sm font-medium
                 border transition-[color,background-color,border-color] [transition-duration:150ms] ease-oxford tabular-nums
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background
                 ${isActive
-                  ? "bg-accent text-accent-foreground border-primary/40"
+                  ? "bg-accent text-accent-foreground border-primary/40 font-semibold"
                   : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-secondary/60"
                 }
               `}
@@ -209,13 +215,13 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
         })}
       </div>
 
-      <div className="bg-card rounded-2xl p-4 sm:p-6 card-shadow min-h-[120px]">
+      <div className="bg-card border border-border rounded-card overflow-hidden min-h-[120px]">
         {loadingList ? (
           <div className="flex items-center justify-center py-10">
-            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" aria-hidden="true" />
           </div>
         ) : !result || result.items.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-8">
+          <p className="text-sm text-muted-foreground text-center py-10 px-4">
             No {statusTab.toLowerCase()} bookings
             {fromDate || toDate
               ? " in this date range"
@@ -223,7 +229,7 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
             .
           </p>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-border">
             {result.items.map((booking) => {
               const statusTabConfig = STATUS_TABS.find(
                 (tab) => tab.id === booking.computedStatus
@@ -232,47 +238,39 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
               return (
                 <div
                   key={booking.id}
-                  className="border border-border rounded-xl p-4 flex flex-col gap-4
-                    sm:flex-row sm:items-center
-                    sm:justify-between"
+                  className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between hover:bg-secondary/40 transition-colors [transition-duration:150ms]"
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-foreground">
-                      {formatBookingDate(
-                        booking.bookingDate
-                      )}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-medium text-foreground tabular-nums">
+                        {formatBookingDate(booking.bookingDate)}
 
-                      {booking.startTime && (
-                        <span className="text-muted-foreground">
-                          {" · "}
-                          {formatTime(
-                            booking.startTime
-                          )}
-                        </span>
-                      )}
+                        {booking.startTime && (
+                          <span className="text-muted-foreground font-normal">
+                            {" · "}
+                            {formatTime(booking.startTime)}
+                          </span>
+                        )}
 
-                      {booking.endTime && (
-                        <span className="text-muted-foreground">
-                          {" – "}
-                          {formatTime(
-                            booking.endTime
-                          )}
-                        </span>
-                      )}
-                    </p>
+                        {booking.endTime && (
+                          <span className="text-muted-foreground font-normal">
+                            {" – "}
+                            {formatTime(booking.endTime)}
+                          </span>
+                        )}
+                      </p>
 
-                    {booking.isCreatedByAdmin && (
-                      <div className="mb-2">
+                      {booking.isCreatedByAdmin && (
                         <Badge
                           variant="outline"
-                          className="text-[11px] border-primary/30 text-primary"
+                          className="rounded-status text-[11px] border-primary/40 bg-info-surface/60 text-primary"
                         >
                           Created by admin
                         </Badge>
-                      </div>
-                    )}
+                      )}
+                    </div>
 
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {booking.vehicleType || "Vehicle"}
                       {booking.slotLabel && (
                         <>
@@ -289,7 +287,7 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
 
                     <Badge
                       variant="outline"
-                      className={statusTabConfig?.badgeClass}
+                      className={`rounded-status ${statusTabConfig?.badgeClass ?? ""}`}
                     >
                       {booking.computedStatus}
                     </Badge>

@@ -15,7 +15,7 @@ const BookingPagination = ({
   if (totalPages <= 1) return null;
 
   return (
-    <nav aria-label="Booking pages" className="flex items-center justify-center gap-3 pt-4">
+    <nav aria-label="Booking pages" className="flex items-center justify-center gap-3 pt-5">
       <Button
         type="button"
         variant="outline"

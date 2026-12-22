@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import ParkingCard from "@/components/ParkingCard";
 import { Button } from "@/components/ui/button";
@@ -27,40 +27,38 @@ const parseValidVehicle = (raw: string | null): VehicleType | null => {
 };
 
 const parseValidPage = (raw: string | null): number => {
+  if (!raw || !/^\d+$/.test(raw)) return 1;
   const num = Number(raw);
-  return Number.isInteger(num) && num >= 1 ? num : 1;
+  return Number.isSafeInteger(num) && num >= 1 ? num : 1;
 };
 
 const SpaceSearchDashboard = () => {
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const urlQuery = searchParams.get("q") ?? "";
-  const urlStateId = searchParams.get("state") ?? "";
-  const urlCityId = searchParams.get("city") ?? "";
-  const urlVehicle = parseValidVehicle(searchParams.get("vehicle"));
-  const urlPage = parseValidPage(searchParams.get("page"));
 
-  const prevUrlQueryRef = useRef(urlQuery);
-  const prevStateIdRef = useRef(urlStateId);
+  // Single source of truth: derive all search/filter/pagination state directly from URL params.
+  const query = searchParams.get("q") ?? "";
+  const selectedStateId = searchParams.get("state") ?? "";
+  const selectedCityId = searchParams.get("city") ?? "";
+  const selectedVehicle = parseValidVehicle(searchParams.get("vehicle"));
+  const page = parseValidPage(searchParams.get("page"));
+
   const searchKey = searchParams.toString();
   const searchKeyRef = useRef(searchKey);
   const restoredForKeyRef = useRef<string | null>(null);
+  const internalNavRef = useRef(false);
 
-  const [query, setQuery] = useState(urlQuery);
-  const [searchInput, setSearchInput] = useState(urlQuery);
-  const [selectedVehicle, setSelectedVehicle] = useState<VehicleType | null>(urlVehicle);
+  const [searchInput, setSearchInput] = useState(query);
   const [showFilters, setShowFilters] = useState(
-    Boolean(urlStateId || urlCityId || urlVehicle),
+    Boolean(selectedStateId || selectedCityId || selectedVehicle),
   );
   const [userLocation, setUserLocation] =
     useState<{
       lat: number;
       lng: number;
     } | null>(null);
-  const [page, setPage] = useState(urlPage);
   const [states, setStates] = useState<State[]>([]);
   const [cities, setCities] = useState<City[]>([]);
-  const [selectedStateId, setSelectedStateId] = useState(urlStateId);
-  const [selectedCityId, setSelectedCityId] = useState(urlCityId);
   const [loadingStates, setLoadingStates] = useState(false);
   const [loadingCities, setLoadingCities] = useState(false);
   const [statesError, setStatesError] = useState<string | null>(null);
@@ -70,14 +68,28 @@ const SpaceSearchDashboard = () => {
     searchKeyRef.current = searchKey;
   }, [searchKey]);
 
+  // Keep the controlled typing input synchronized with external URL changes
+  // (navbar Find Parking reset, browser Back/Forward, Reset filters, etc.),
+  // cancelling any pending debounced search on external navigation even when q was empty.
+  useEffect(() => {
+    if (internalNavRef.current) {
+      internalNavRef.current = false;
+      return;
+    }
+    setSearchInput(query);
+  }, [query, location.key]);
+
   const updateUrlParams = useCallback(
-    (overrides: {
-      q?: string;
-      state?: string;
-      city?: string;
-      vehicle?: VehicleType | null;
-      page?: number;
-    }) => {
+    (
+      overrides: {
+        q?: string;
+        state?: string;
+        city?: string;
+        vehicle?: VehicleType | null;
+        page?: number;
+      },
+      options: { replace?: boolean } = {},
+    ) => {
       const next = new URLSearchParams(searchParams);
       const qVal = overrides.q !== undefined ? overrides.q : query;
       const stateVal = overrides.state !== undefined ? overrides.state : selectedStateId;
@@ -100,7 +112,8 @@ const SpaceSearchDashboard = () => {
       if (pageVal > 1) next.set("page", String(pageVal));
       else next.delete("page");
 
-      setSearchParams(next, { replace: true });
+      internalNavRef.current = true;
+      setSearchParams(next, { replace: options.replace ?? false });
     },
     [page, query, searchParams, selectedCityId, selectedStateId, selectedVehicle, setSearchParams],
   );
@@ -108,15 +121,9 @@ const SpaceSearchDashboard = () => {
   useEffect(() => {
     if (!selectedStateId) {
       setCities([]);
-      if (prevStateIdRef.current !== "") {
-        setSelectedCityId("");
-      }
-      prevStateIdRef.current = selectedStateId;
       setCitiesError(null);
       return;
     }
-
-    prevStateIdRef.current = selectedStateId;
 
     let cancelled = false;
     const loadCities = async () => {
@@ -176,23 +183,11 @@ const SpaceSearchDashboard = () => {
   }, []);
 
   useEffect(() => {
-    if (prevUrlQueryRef.current !== urlQuery) {
-      prevUrlQueryRef.current = urlQuery;
-      setSearchInput(urlQuery);
-      setQuery(urlQuery);
-      setPage(urlPage);
-    }
-  }, [urlQuery, urlPage]);
-
-  useEffect(() => {
-    if (searchInput === query) return;
+    const trimmed = searchInput.trim();
+    if (trimmed === query.trim()) return;
 
     const timer = setTimeout(() => {
-      const trimmed = searchInput.trim();
-      setQuery(trimmed);
-      setPage(1);
-      prevUrlQueryRef.current = trimmed;
-      updateUrlParams({ q: trimmed, page: 1 });
+      updateUrlParams({ q: trimmed, page: 1 }, { replace: true });
     }, 400);
 
     return () => clearTimeout(timer);
@@ -264,13 +259,8 @@ const SpaceSearchDashboard = () => {
     (selectedVehicle ? 1 : 0);
 
   const handleResetFilters = () => {
+    internalNavRef.current = true;
     setSearchInput("");
-    setQuery("");
-    setSelectedStateId("");
-    setSelectedCityId("");
-    setSelectedVehicle(null);
-    setPage(1);
-    prevUrlQueryRef.current = "";
     setSearchParams({}, { replace: true });
   };
 
@@ -301,10 +291,7 @@ const SpaceSearchDashboard = () => {
                 className="min-w-[36px] min-h-[36px] -mr-1.5 flex items-center justify-center rounded-control text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors [transition-duration:140ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
                 onClick={() => {
                   setSearchInput("");
-                  setQuery("");
-                  setPage(1);
-                  prevUrlQueryRef.current = "";
-                  updateUrlParams({ q: "", page: 1 });
+                  updateUrlParams({ q: "", page: 1 }, { replace: true });
                 }}
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -354,9 +341,6 @@ const SpaceSearchDashboard = () => {
                       searchPlaceholder="Search state..."
                       disabled={loadingStates}
                       onChange={(stateId) => {
-                        setSelectedStateId(stateId);
-                        setSelectedCityId("");
-                        setPage(1);
                         updateUrlParams({ state: stateId, city: "", page: 1 });
                       }}
                     />
@@ -383,8 +367,6 @@ const SpaceSearchDashboard = () => {
                       searchPlaceholder="Search city..."
                       disabled={!selectedStateId || loadingCities}
                       onChange={(cityId) => {
-                        setSelectedCityId(cityId);
-                        setPage(1);
                         updateUrlParams({ city: cityId, page: 1 });
                       }}
                     />
@@ -426,8 +408,6 @@ const SpaceSearchDashboard = () => {
                             )}
                             onClick={() => {
                               const nextVehicle = selectedVehicle === type ? null : type;
-                              setSelectedVehicle(nextVehicle);
-                              setPage(1);
                               updateUrlParams({ vehicle: nextVehicle, page: 1 });
                             }}
                           >
@@ -527,7 +507,6 @@ const SpaceSearchDashboard = () => {
                   currentPage={page}
                   totalPages={data.totalPages}
                   onPageChange={(p) => {
-                    setPage(p);
                     updateUrlParams({ page: p });
                     window.scrollTo({
                       top: 0,

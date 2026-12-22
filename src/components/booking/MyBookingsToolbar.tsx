@@ -28,6 +28,7 @@ import {
 } from "@/constants/statuses";
 import { VehicleType } from "@/enums/vehicleTypeEnum";
 import { isInvalidDateRange } from "@/hooks/useMyBookings";
+import { cn } from "@/lib/utils";
 import type { MyBookingsTabState } from "@/types/booking";
 
 const SORT_OPTIONS: { value: MyBookingsSort; label: string }[] = [
@@ -221,7 +222,7 @@ const MyBookingsToolbar = ({
       </div>
 
       {invalidDateRange && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-danger">
           From date cannot be after To date.
         </p>
       )}
@@ -296,7 +297,15 @@ const MyBookingsToolbar = ({
   );
 
   const filterTrigger = (
-    <Button type="button" variant="outline" className="gap-2 shrink-0">
+    <Button
+      type="button"
+      variant="outline"
+      className={cn(
+        "gap-2 shrink-0 min-h-[44px] sm:min-h-[40px] px-3.5 tabular-nums",
+        (filterCount > 0 || filtersOpen) &&
+          "bg-accent text-accent-foreground border-primary/40 hover:bg-accent",
+      )}
+    >
       <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
       <span>{filterCount > 0 ? `Filters (${filterCount})` : "Filters"}</span>
     </Button>
@@ -304,7 +313,7 @@ const MyBookingsToolbar = ({
 
   return (
     <div className="space-y-3 mb-4">
-      <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+      <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center">
         <div className="relative flex-1 min-w-0">
           <Search
             className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -316,7 +325,7 @@ const MyBookingsToolbar = ({
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by space, address, city, vehicle number or booking ID"
             aria-label="Search bookings"
-            className="pl-9 pr-9"
+            className="pl-9 pr-10 min-h-[44px] sm:min-h-[40px] bg-card"
           />
           {searchInput && (
             <button
@@ -326,21 +335,24 @@ const MyBookingsToolbar = ({
                 setSearchInput("");
                 onUpdate({ search: "", page: 1 });
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-control transition-colors [transition-duration:140ms]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:shrink-0">
           <Select
             value={state.sortBy}
             onValueChange={(value) =>
               onUpdate({ sortBy: value as MyBookingsSort, page: 1 })
             }
           >
-            <SelectTrigger className="w-full sm:w-40" aria-label="Sort bookings by">
+            <SelectTrigger
+              className="flex-1 min-w-[140px] sm:flex-none sm:w-[152px] min-h-[44px] sm:min-h-[40px] bg-card"
+              aria-label="Sort bookings by"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -356,6 +368,7 @@ const MyBookingsToolbar = ({
             type="button"
             variant="outline"
             size="icon"
+            className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] shrink-0"
             aria-label={
               state.sortOrder === SortDirection.asc
                 ? "Sort ascending. Click to sort descending"
@@ -381,7 +394,7 @@ const MyBookingsToolbar = ({
           {isSmallScreen ? (
             <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
               <SheetTrigger asChild>{filterTrigger}</SheetTrigger>
-              <SheetContent side="bottom" className="rounded-t-2xl max-h-[85vh] overflow-y-auto">
+              <SheetContent side="bottom" className="rounded-t-dialog max-h-[85vh] overflow-y-auto">
                 <SheetHeader className="mb-4 text-left">
                   <SheetTitle>Filters</SheetTitle>
                 </SheetHeader>
@@ -391,7 +404,7 @@ const MyBookingsToolbar = ({
           ) : (
             <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
               <PopoverTrigger asChild>{filterTrigger}</PopoverTrigger>
-              <PopoverContent align="end" className="w-80">
+              <PopoverContent align="end" className="w-80 rounded-dialog border-border">
                 {filterForm}
               </PopoverContent>
             </Popover>
@@ -400,25 +413,25 @@ const MyBookingsToolbar = ({
       </div>
 
       {invalidDateRange && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-danger">
           From date cannot be after To date. Date filters are not applied until corrected.
         </p>
       )}
 
       {activeChips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 transition-opacity [transition-duration:200ms]">
           {activeChips.map((chip) => (
             <Badge
               key={chip.key}
               variant="secondary"
-              className="gap-1.5 pr-1.5 font-normal"
+              className="gap-1.5 pr-1.5 py-1 rounded-status border border-border bg-secondary text-foreground text-xs font-normal"
             >
               <span>{chip.label}</span>
               <button
                 type="button"
                 aria-label={`Remove ${chip.label} filter`}
                 onClick={chip.onRemove}
-                className="rounded-full p-0.5 hover:bg-muted-foreground/20"
+                className="rounded-sm p-0.5 hover:bg-muted-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="w-3 h-3" aria-hidden="true" />
               </button>
@@ -428,7 +441,7 @@ const MyBookingsToolbar = ({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+            className="h-8 px-2.5 text-xs text-primary hover:text-primary-hover"
             onClick={() => {
               setSearchInput("");
               onClearAll();

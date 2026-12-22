@@ -67,7 +67,7 @@ const SettlementItemsDialog = ({
 
   return (
     <Dialog open={Boolean(settlement)} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-6">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl max-h-[88vh] overflow-y-auto rounded-dialog p-5 sm:p-6">
         {settlement && (
           <div className="space-y-4">
             <DialogHeader className="text-left space-y-1">
@@ -80,7 +80,7 @@ const SettlementItemsDialog = ({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid grid-cols-3 gap-3 bg-muted/50 rounded-xl p-3 border border-border">
+            <div className="grid grid-cols-3 gap-3 bg-muted/50 rounded-control p-3 border border-border">
               <div>
                 <p className="text-xs text-muted-foreground">Base</p>
                 <p className="text-sm font-medium tabular-nums">{formatRupees(settlement.baseTotal)}</p>
@@ -98,12 +98,12 @@ const SettlementItemsDialog = ({
             {isLoading ? (
               <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-14 w-full rounded-xl" />
+                  <Skeleton key={i} className="h-14 w-full rounded-control skeleton-shimmer" />
                 ))}
               </div>
             ) : isError ? (
-              <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="text-sm text-destructive">{getErrorMessage(error)}</p>
+              <div role="alert" className="bg-danger-surface border border-danger-border rounded-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-sm text-danger">{getErrorMessage(error)}</p>
                 <Button type="button" variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] gap-2">
                   <RefreshCw className="w-4 h-4" aria-hidden="true" />
                   Retry
@@ -113,7 +113,7 @@ const SettlementItemsDialog = ({
               <p className="text-sm text-muted-foreground text-center py-6">No bookings found for this payout.</p>
             ) : (
               <>
-                <div className="border border-border rounded-xl overflow-x-auto">
+                <div role="region" aria-label="Payout booking items" className="border border-border rounded-card overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 border-b border-border text-xs text-muted-foreground">
                       <tr>
@@ -127,7 +127,7 @@ const SettlementItemsDialog = ({
                     </thead>
                     <tbody className="divide-y divide-border">
                       {items.map((item, idx) => (
-                        <tr key={`${item.bookingReference}-${idx}`}>
+                        <tr key={`${item.bookingReference}-${idx}`} className="hover:bg-secondary/40 transition-colors [transition-duration:150ms]">
                           <td className="px-3 py-2.5 align-top">
                             <div className="font-mono text-xs font-semibold tabular-nums">{item.bookingReference}</div>
                             <div className="text-xs text-muted-foreground max-w-[180px] truncate">{item.spaceTitle}</div>

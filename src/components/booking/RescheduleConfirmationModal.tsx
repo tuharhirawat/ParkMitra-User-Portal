@@ -52,7 +52,7 @@ const RescheduleConfirmationModal = ({
 
   return (
     <Dialog open={true} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="w-[92vw] max-w-[430px] max-h-[88vh] overflow-y-auto p-4 sm:p-5 rounded-2xl pointer-events-auto">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-[440px] max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-dialog pointer-events-auto">
         <DialogHeader>
           <DialogTitle>{confirmation.type === "extend" ? "Extend Booking" : "Reschedule Booking"} - Price Summary</DialogTitle>
         </DialogHeader>
@@ -216,15 +216,15 @@ const RescheduleConfirmationModal = ({
 
           {/* Final Price */}
           {!isReduction && (
-            <div className="bg-card border border-border p-3 rounded-lg">
-              <div className="flex justify-between items-center">
-                <span className="text-base font-display font-bold">
+            <div className="bg-card border border-border p-3 rounded-control">
+              <div className="flex justify-between items-center gap-3">
+                <span className="text-base font-display font-semibold text-foreground">
                   {isFreeReschedule
                     ? "Additional Charge:"
                     : "Amount Payable:"
                   }
                 </span>
-                <span className="text-xl font-bold text-primary">
+                <span className="text-xl font-bold text-primary tabular-nums">
                   ₹{payableAmount}
                 </span>
               </div>
@@ -232,24 +232,24 @@ const RescheduleConfirmationModal = ({
           )}
 
           {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="flex flex-col-reverse sm:grid sm:grid-cols-2 gap-2 pt-1">
             <Button
               variant="outline"
               onClick={onCancel}
               disabled={loading}
-              className="flex-1"
+              className="flex-1 min-h-[44px] sm:min-h-[40px]"
             >
               Cancel
             </Button>
-            
+
             <Button
               onClick={onConfirm}
               disabled={loading}
-              className="flex-1"
+              className="flex-1 min-h-[44px] sm:min-h-[40px] tabular-nums"
             >
               {loading ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
                   {confirmButtonLoadingLabel}
                 </>
               ) : (

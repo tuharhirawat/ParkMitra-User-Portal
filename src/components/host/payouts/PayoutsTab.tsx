@@ -54,7 +54,7 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
     <div className="space-y-6">
       {summaryQuery.isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-card skeleton-shimmer" />)}
         </div>
       ) : summaryQuery.isError || !summary ? (
         <RetryBox message={summaryQuery.isError ? getErrorMessage(summaryQuery.error) : "Something went wrong. Please try again."} onRetry={() => summaryQuery.refetch()} />
@@ -66,7 +66,7 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
             { label: "In a payout", value: formatRupees(summary.inPayoutAmount), helper: null },
             { label: "Paid so far", value: formatRupees(summary.paidTotal), helper: summary.lastPaidAt ? `Last paid ${formatUtcDateIst(summary.lastPaidAt)}` : null },
           ].map((card) => (
-            <div key={card.label} className="bg-card rounded-2xl p-5 card-shadow flex flex-col justify-between gap-2">
+            <div key={card.label} className="bg-card border border-border rounded-card p-5 flex flex-col justify-between gap-2">
               <span className="text-sm text-muted-foreground">{card.label}</span>
               <p className="text-2xl font-bold text-foreground tabular-nums">{card.value}</p>
               {card.helper && <p className="text-xs text-muted-foreground">{card.helper}</p>}
@@ -76,11 +76,11 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
       )}
 
       {accountQuery.isLoading ? (
-        <Skeleton className="h-32 rounded-2xl" />
+        <Skeleton className="h-32 rounded-card skeleton-shimmer" />
       ) : accountQuery.isError || !account ? (
         <RetryBox message={accountQuery.isError ? getErrorMessage(accountQuery.error) : "Something went wrong. Please try again."} onRetry={() => accountQuery.refetch()} />
       ) : (
-        <div className="bg-card rounded-2xl p-5 sm:p-6 card-shadow space-y-4">
+        <div className="bg-card border border-border rounded-card p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-lg font-bold text-foreground">Payout details</h3>
@@ -110,11 +110,11 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
       <section className="space-y-4" aria-label="Payout history">
         <h2 className="font-display text-lg font-bold text-foreground">Payouts</h2>
         {settlementsQuery.isLoading ? (
-          <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}</div>
+          <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-card skeleton-shimmer" />)}</div>
         ) : settlementsQuery.isError ? (
           <RetryBox message={getErrorMessage(settlementsQuery.error)} onRetry={() => settlementsQuery.refetch()} />
         ) : settlements.length === 0 ? (
-          <div className="bg-card rounded-2xl p-8 card-shadow text-center space-y-2">
+          <div className="bg-card border border-border rounded-card p-8 text-center space-y-2">
             <Banknote className="w-6 h-6 text-muted-foreground mx-auto" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">No payouts yet. Earnings become payable {delayLabel} after the booking date</p>
           </div>
@@ -133,14 +133,14 @@ const PayoutsTab = ({ onOpenAccountForm }: PayoutsTabProps) => {
                   : humanizeStatus(s.status);
               return (
                 <button key={s.id} type="button" onClick={() => setSelectedSettlement(s)}
-                  className="w-full text-left bg-card rounded-2xl p-4 sm:p-5 card-shadow border border-border/60 hover:border-primary/40 transition-colors min-h-[44px]">
+                  className="w-full text-left bg-card rounded-card p-4 sm:p-5 border border-border hover:border-primary/50 hover:bg-secondary/30 transition-colors [transition-duration:150ms] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
                       <p className="text-sm text-muted-foreground tabular-nums">
                         <span className="font-mono font-bold text-foreground">{s.reference}</span> · {s.linesCount} {s.linesCount === 1 ? "booking" : "bookings"} up to {formatPlainDate(s.throughDate)}
                       </p>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline" className={`gap-1.5 ${meta.cls}`}><meta.Icon className="w-3.5 h-3.5" aria-hidden="true" />{meta.label}</Badge>
+                        <Badge variant="outline" className={`gap-1.5 rounded-status ${meta.cls}`}><meta.Icon className="w-3.5 h-3.5" aria-hidden="true" />{meta.label}</Badge>
                         <span className="text-xs text-muted-foreground tabular-nums">{statusNote}</span>
                       </div>
                     </div>
