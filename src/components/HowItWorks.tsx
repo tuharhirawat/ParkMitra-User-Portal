@@ -9,28 +9,38 @@ const steps = [
 ];
 
 const HowItWorks = () => (
-  <section className="pt-10 pb-16 md:pt-14 md:pb-20 bg-background">
-    <div className="container mx-auto px-4">
-      <div className="text-center mb-16">
-        <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">How It Works</h2>
-        <p className="text-muted-foreground max-w-lg mx-auto">Park in 4 simple steps - no hassle, no stress.</p>
+  <section className="py-14 sm:py-16 lg:py-20 bg-background border-b border-border">
+    <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+      <div className="mb-10 sm:mb-12">
+        <h2 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-semibold tracking-tight text-foreground">
+          How It Works
+        </h2>
+        <p className="mt-2 text-[15px] text-muted-foreground max-w-[52ch]">
+          Park in 4 simple steps - no hassle, no stress.
+        </p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-5xl mx-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8 lg:gap-x-8">
         {steps.map((s, i) => (
           <motion.div
             key={s.title}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 6 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.15 }}
-            className="text-center"
+            viewport={{ once: true, amount: "some" }}
+            transition={{ duration: 0.18, delay: i * 0.03, ease: [0.2, 0.7, 0.2, 1] }}
+            className="border-t border-border pt-5"
           >
-            <div className="w-16 h-16 rounded-2xl hero-gradient flex items-center justify-center mx-auto mb-4">
-              <s.icon className="w-7 h-7 text-primary-foreground" />
+            <div className="flex items-center justify-between gap-3">
+              <s.icon className="w-6 h-6 text-primary shrink-0" aria-hidden="true" />
+              <span className="text-xs font-medium tracking-wider text-muted-foreground tabular-nums">
+                STEP {i + 1}
+              </span>
             </div>
-            <div className="text-xs font-bold text-primary mb-1">STEP {i + 1}</div>
-            <h3 className="font-display text-lg font-bold text-foreground mb-2">{s.title}</h3>
-            <p className="text-sm text-muted-foreground">{s.desc}</p>
+            <h3 className="font-display text-lg font-semibold text-foreground mt-4">
+              {s.title}
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              {s.desc}
+            </p>
           </motion.div>
         ))}
       </div>

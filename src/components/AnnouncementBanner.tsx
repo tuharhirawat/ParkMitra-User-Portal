@@ -62,27 +62,25 @@ const AnnouncementBanner = () => {
     <div
       role="status"
       aria-live="polite"
-      className="w-full max-w-3xl mx-auto"
+      className="w-full"
     >
       <AnimatePresence mode="wait">
         <motion.div
           key={activeBanner.id}
-          initial={{ opacity: 0, y: -12 }}
+          initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.25 }}
-          className="relative rounded-xl sm:rounded-2xl border border-white/20 bg-black/55 backdrop-blur-xl shadow-lg px-3 py-2.5 sm:px-5 sm:py-3"
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: [0.2, 0.7, 0.2, 1] }}
+          className="relative rounded-card border border-warning-border bg-warning-surface text-warning px-4 py-2.5 sm:px-5 sm:py-3"
         >
-          <div className="flex items-start sm:items-center gap-2 sm:gap-3 pr-9 sm:pr-10">
-            <div className="flex p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-amber-400/15 shrink-0 mt-0.5 sm:mt-0">
-              <AlertTriangle
-                className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300"
-                aria-hidden="true"
-              />
-            </div>
+          <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 pr-10">
+            <AlertTriangle
+              className="w-4 h-4 text-warning shrink-0 mt-0.5 sm:mt-0"
+              aria-hidden="true"
+            />
 
-            <div className="flex-1 min-w-0 text-left flex flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:gap-x-3 sm:gap-y-1">
-              <p className="text-xs sm:text-sm text-white/95 leading-snug break-words">
+            <div className="flex-1 min-w-0 text-left flex flex-wrap items-center gap-x-3 gap-y-0.5 sm:gap-y-1">
+              <p className="text-[13px] sm:text-sm font-medium text-warning leading-snug break-words">
                 {activeBanner.title}
               </p>
 
@@ -90,7 +88,7 @@ const AnnouncementBanner = () => {
                 (safeLink.kind === "internal" ? (
                   <Link
                     to={safeLink.to}
-                    className="inline-flex items-center gap-1 min-h-[32px] py-0.5 sm:min-h-[36px] sm:py-1 text-xs sm:text-sm font-medium text-accent underline underline-offset-4 hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md whitespace-nowrap"
+                    className="inline-flex items-center gap-1 min-h-[32px] py-0.5 sm:min-h-[36px] sm:py-1 text-[13px] sm:text-sm font-semibold text-warning underline underline-offset-4 hover:opacity-80 transition-opacity [transition-duration:140ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm whitespace-nowrap"
                   >
                     Learn more
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -100,7 +98,7 @@ const AnnouncementBanner = () => {
                     href={safeLink.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 min-h-[32px] py-0.5 sm:min-h-[36px] sm:py-1 text-xs sm:text-sm font-medium text-accent underline underline-offset-4 hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md whitespace-nowrap"
+                    className="inline-flex items-center gap-1 min-h-[32px] py-0.5 sm:min-h-[36px] sm:py-1 text-[13px] sm:text-sm font-semibold text-warning underline underline-offset-4 hover:opacity-80 transition-opacity [transition-duration:140ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm whitespace-nowrap"
                   >
                     Learn more
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -113,9 +111,9 @@ const AnnouncementBanner = () => {
             type="button"
             aria-label="Dismiss notice"
             onClick={() => handleClose(activeBanner.id)}
-            className="absolute top-1 right-1 sm:top-1/2 sm:-translate-y-1/2 sm:right-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute top-1 right-1 sm:top-1/2 sm:-translate-y-1/2 sm:right-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-control text-warning hover:bg-warning/10 transition-colors [transition-duration:140ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </motion.div>
       </AnimatePresence>

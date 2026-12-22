@@ -1,10 +1,4 @@
-import {
-  Car,
-  Instagram,
-  TwitterIcon,
-  Linkedin,
-  // Github,
-} from "lucide-react";
+import { Car, Instagram, TwitterIcon, Linkedin } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const companyLinks = [
@@ -15,80 +9,65 @@ const companyLinks = [
 ];
 
 const socialLinks = [
-  {
-    icon: Instagram,
-    href: "#",
-  },
-  {
-    icon: TwitterIcon,
-    href: "#",
-  },
-  {
-    icon: Linkedin,
-    href: "#",
-  },
-  // {
-  //   icon: Github,
-  //   href: "#",
-  // },
+  { name: "Instagram", icon: Instagram, href: "#" },
+  { name: "Twitter", icon: TwitterIcon, href: "#" },
+  { name: "LinkedIn", icon: Linkedin, href: "#" },
 ];
 
 const Footer = () => {
   return (
-    <footer className="bg-card border-t border-border">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="flex flex-col items-center py-8 text-center">
+    <footer className="bg-footer text-footer-text border-t border-white/10">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-center py-10 md:py-12 text-center">
           <Link
             to="/"
-            className="flex items-center gap-4"
+            className="flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-decorative rounded-control"
           >
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 shadow-lg shadow-emerald-500/20">
-              <Car className="h-7 w-7 text-black h-5 w-5 transition-transform duration-200 hover:scale-110" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-control border border-brass-decorative/45 bg-white/[0.06]">
+              <Car className="h-5 w-5 text-footer-text" aria-hidden="true" />
             </div>
 
-            <span className="text-4xl font-bold tracking-tight text-white">
+            <span className="font-display text-2xl font-semibold tracking-tight text-footer-text">
               ParkMitra
             </span>
           </Link>
 
-          <p className="mt-6 max-w-xl text-base leading-8 text-gray-400">
-            Peer-to-peer parking marketplace helping travelers
-            find trusted parking spaces from local hosts.
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-footer-muted">
+            Peer-to-peer parking marketplace helping travelers find trusted parking spaces from local hosts.
           </p>
 
-          <div className="mt-8 flex items-center gap-4">
-
-            {socialLinks.map((social, index) => {
+          <div className="mt-6 flex items-center gap-3">
+            {socialLinks.map((social) => {
               const Icon = social.icon;
-
               return (
                 <a
-                  key={index}
+                  key={social.name}
                   href={social.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="group flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] text-gray-400 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-400"
+                  aria-label={social.name}
+                  className="flex h-10 w-10 items-center justify-center rounded-control border border-white/15 bg-white/[0.03] text-footer-muted transition-[border-color,color,background-color] [transition-duration:160ms] ease-oxford hover:border-brass-decorative/60 hover:bg-white/[0.07] hover:text-footer-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-decorative"
                 >
-                  <Icon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </a>
               );
             })}
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-8">
+          <nav aria-label="Footer" className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
             {companyLinks.map((link) => (
               <Link
                 key={link.name}
                 to={link.path}
-                className="text-sm font-medium tracking-wide text-gray-400 transition-colors duration-300 hover:text-white"
+                className="text-sm font-medium text-footer-muted transition-colors [transition-duration:160ms] ease-oxford hover:text-footer-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-decorative rounded-sm"
               >
                 {link.name}
               </Link>
             ))}
-          </div>
+          </nav>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 py-6 text-sm text-gray-500 md:flex-row">
+        <div className="flex flex-col items-center justify-between gap-2 border-t border-white/10 py-6 text-[13px] text-footer-muted md:flex-row">
           <p>© {new Date().getFullYear()} ParkMitra. All rights reserved.</p>
           <p>Built for community-driven parking.</p>
         </div>

@@ -466,7 +466,7 @@ const SpaceDetail = () => {
                 </h1>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground mb-4">
                   <span className="flex items-center gap-1"><MapPin className="w-4 h-4" />Approximate location in {space.city}</span>
-                  <span className="flex items-center gap-1"><Star className="w-4 h-4 text-accent fill-accent" /> {space.rating} ({space.reviewCount} reviews)</span>
+                  <span className="flex items-center gap-1"><Star className="w-4 h-4 text-amber-500 fill-amber-500" /> {space.rating} ({space.reviewCount} reviews)</span>
                 </div>
                 {space.lat != null && space.lng != null && (
                   <ApproximateLocationMap lat={space.lat} lng={space.lng} />

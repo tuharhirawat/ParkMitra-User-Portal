@@ -49,7 +49,7 @@ const ParkingCard = ({ space, userLocation }: { space: ParkingSpaceSearchDashboa
               {space.title}
             </h3>
             <div className="flex items-center gap-1 text-sm shrink-0 ml-2">
-              <Star className="w-4 h-4 text-accent fill-accent" />
+              <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
               <span className="font-semibold text-foreground">{space.rating}</span>
               <span className="text-muted-foreground">({space.reviewCount})</span>
             </div>

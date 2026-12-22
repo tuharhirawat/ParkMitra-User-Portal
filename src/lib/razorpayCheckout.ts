@@ -53,7 +53,7 @@ export const openRazorpayCheckout = ({
     order_id: order.orderId,
     handler: onSuccess,
     prefill: email ? { email } : undefined,
-    theme: { color: "#2a9d7c" },
+    theme: { color: "#29465B" },
     modal: { ondismiss: onDismiss },
   });
 

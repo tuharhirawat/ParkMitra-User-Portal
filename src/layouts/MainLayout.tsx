@@ -3,11 +3,10 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 const MainLayout = () => (
-  <div className="min-h-screen flex flex-col bg-background">
-
+  <div className="min-h-screen flex flex-col bg-background text-foreground">
     <Navbar />
 
-    <main className="flex-1 pt-[88px] pb-10">
+    <main className="flex-1 pt-[60px] md:pt-16 pb-12">
       <Outlet />
     </main>
 

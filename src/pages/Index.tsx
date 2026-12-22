@@ -5,7 +5,7 @@ import FeaturesSection from "@/components/FeaturesSection";
 import CTASection from "@/components/CTASection";
 
 const Index = () => (
-  <div className="min-h-screen">
+  <div className="bg-background">
     <HeroSection />
     <PromotionalBannerCarousel />
     <HowItWorks />

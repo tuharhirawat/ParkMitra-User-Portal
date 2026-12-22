@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Car, Menu, X, LogOut, User, ChevronDown } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -17,6 +18,8 @@ import AuthButtons from "@/components/AuthButtons";
 import HostOnboardingModal from "@/components/host-listing/HostOnboardingModal";
 import { getLoginRoute, hasEmailAuth } from "@/config/authConfig";
 import { cn } from "@/lib/utils";
+
+const indicatorTransition = { type: "spring" as const, stiffness: 400, damping: 35, mass: 0.7 };
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -42,23 +45,37 @@ const Navbar = () => {
       return;
     }
 
-    isHost ? navigate("/host/host-listing") : setHostModalOpen(true);
+    if (isHost) {
+      navigate("/host/host-listing");
+    } else {
+      setHostModalOpen(true);
+    }
   };
 
-  const desktopNavClass = "text-sm font-medium text-muted-foreground hover:text-foreground transition-colors";
-  const desktopActiveClass = "text-primary";
-  const mobileNavClass = "block text-sm font-medium text-muted-foreground py-2 rounded-md";
-  const mobileActiveClass = "text-primary bg-muted px-2";
+  const isRouteActive = (path: string) => location.pathname === path;
+
+  const desktopNavClass =
+    "relative py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors [transition-duration:160ms] ease-oxford whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm";
+  const desktopActiveClass = "text-foreground";
+  const mobileNavClass =
+    "flex min-h-[44px] items-center text-sm font-medium text-muted-foreground px-3 rounded-control transition-colors [transition-duration:140ms] hover:bg-secondary hover:text-foreground";
+  const mobileActiveClass = "text-primary bg-accent font-semibold";
 
   return (
     <>
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto flex items-center justify-between h-16 px-4">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
-              <Car className="w-5 h-5 text-primary-foreground" />
+      <header className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
+        <nav
+          aria-label="Primary"
+          className="mx-auto flex h-[60px] md:h-16 max-w-[1280px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
+        >
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-control"
+          >
+            <div className="w-8 h-8 rounded-control bg-primary flex items-center justify-center shrink-0">
+              <Car className="w-4 h-4 text-primary-foreground" aria-hidden="true" />
             </div>
-            <span className="font-display text-xl font-bold text-foreground">
+            <span className="font-display text-lg font-semibold tracking-tight text-foreground">
               Park <span className="text-primary">Mitra</span>
             </span>
           </Link>
@@ -66,35 +83,73 @@ const Navbar = () => {
           <div className="hidden md:flex items-center gap-6">
             <NavLink to="/search" className={desktopNavClass} activeClassName={desktopActiveClass}>
               Find Parking
+              {isRouteActive("/search") && (
+                <motion.span
+                  layoutId="navbar-active-indicator"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 -bottom-[1px] h-[2px] rounded-full bg-primary"
+                  transition={indicatorTransition}
+                />
+              )}
             </NavLink>
             {user && (
               <>
                 <button
+                  type="button"
                   onClick={handleHostAction}
                   className={cn(
                     desktopNavClass,
-                    location.pathname === "/host/host-listing" && desktopActiveClass,
+                    isRouteActive("/host/host-listing") && desktopActiveClass,
                   )}
                 >
                   List Your Space
+                  {isRouteActive("/host/host-listing") && (
+                    <motion.span
+                      layoutId="navbar-active-indicator"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 -bottom-[1px] h-[2px] rounded-full bg-primary"
+                      transition={indicatorTransition}
+                    />
+                  )}
                 </button>
                 <NavLink to="/host/dashboard" className={desktopNavClass} activeClassName={desktopActiveClass}>
                   Host Dashboard
+                  {isRouteActive("/host/dashboard") && (
+                    <motion.span
+                      layoutId="navbar-active-indicator"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 -bottom-[1px] h-[2px] rounded-full bg-primary"
+                      transition={indicatorTransition}
+                    />
+                  )}
                 </NavLink>
                 <NavLink to="/my-bookings" className={desktopNavClass} activeClassName={desktopActiveClass}>
                   My Bookings
+                  {isRouteActive("/my-bookings") && (
+                    <motion.span
+                      layoutId="navbar-active-indicator"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 -bottom-[1px] h-[2px] rounded-full bg-primary"
+                      transition={indicatorTransition}
+                    />
+                  )}
                 </NavLink>
               </>
             )}
+          </div>
+
+          <div className="hidden md:flex items-center gap-2 shrink-0">
             <ThemeToggle />
-            {!loading && (
-              user ? (
+            {!loading &&
+              (user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="gap-1">
+                    <Button variant="outline" size="sm" className="gap-1.5">
                       <User className="w-4 h-4" />
-                      <span className="max-w-[100px] truncate">{user?.fullName || user?.email?.split("@")[0]}</span>
-                      <ChevronDown className="w-3 h-3" />
+                      <span className="max-w-[110px] truncate">
+                        {user?.fullName || user?.email?.split("@")[0]}
+                      </span>
+                      <ChevronDown className="w-3.5 h-3.5 opacity-70" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
@@ -103,34 +158,35 @@ const Navbar = () => {
                     )}
                     <DropdownMenuItem onClick={() => navigate("/vehicles")}>My Vehicles</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      className="text-danger focus:text-danger focus:bg-danger-surface"
+                    >
                       <LogOut className="w-4 h-4 mr-2" /> Log Out
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
                 <AuthButtons />
-              )
-            )}
+              ))}
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
-
+          <div className="flex items-center gap-1 md:hidden shrink-0">
             <ThemeToggle />
-
-            <button onClick={() => setIsOpen(!isOpen)}>
-              {isOpen ? (
-                <X className="w-6 h-6" />
-              ) : (
-                <Menu className="w-6 h-6" />
-              )}
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={isOpen}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-control text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-
           </div>
-        </div>
+        </nav>
 
         {isOpen && (
-          <div className="md:hidden bg-background border-b border-border px-4 pb-4 space-y-3">
+          <div className="md:hidden bg-card border-t border-border px-4 py-3 space-y-1">
             <NavLink
               to="/search"
               className={mobileNavClass}
@@ -142,10 +198,15 @@ const Navbar = () => {
             {user && (
               <>
                 <button
-                  onClick={() => { setIsOpen(false); handleHostAction(); }}
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    handleHostAction();
+                  }}
                   className={cn(
-                    "block text-sm font-medium py-2 w-full text-left rounded-md",
-                    location.pathname === "/host/host-listing" ? mobileActiveClass : "text-muted-foreground",
+                    mobileNavClass,
+                    "w-full text-left",
+                    isRouteActive("/host/host-listing") && mobileActiveClass,
                   )}
                 >
                   List Your Space
@@ -186,22 +247,28 @@ const Navbar = () => {
                 </NavLink>
               </>
             )}
-            <div className="flex gap-2 pt-2 items-center">
-              {!loading && (
-                user ? (
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => { setIsOpen(false); handleLogout(); }}>
-                    <LogOut className="w-4 h-4 mr-1" /> Log Out
+            <div className="flex gap-2 pt-3 mt-2 border-t border-border items-center">
+              {!loading &&
+                (user ? (
+                  <Button
+                    variant="outline"
+                    className="flex-1 min-h-[44px]"
+                    onClick={() => {
+                      setIsOpen(false);
+                      handleLogout();
+                    }}
+                  >
+                    <LogOut className="w-4 h-4 mr-1.5" /> Log Out
                   </Button>
                 ) : (
-                  <div onClick={() => setIsOpen(false)}>
+                  <div className="w-full" onClick={() => setIsOpen(false)}>
                     <AuthButtons />
                   </div>
-                )
-              )}
+                ))}
             </div>
           </div>
         )}
-      </nav>
+      </header>
 
       <HostOnboardingModal open={hostModalOpen} onOpenChange={setHostModalOpen} />
     </>

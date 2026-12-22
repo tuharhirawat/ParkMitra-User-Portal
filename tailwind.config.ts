@@ -2,29 +2,70 @@ import type { Config } from "tailwindcss";
 
 export default {
   darkMode: ["class"],
-  content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
+  content: [
+    "./pages/**/*.{ts,tsx,js,jsx}",
+    "./components/**/*.{ts,tsx,js,jsx}",
+    "./app/**/*.{ts,tsx,js,jsx}",
+    "./src/**/*.{ts,tsx,js,jsx}",
+  ],
   prefix: "",
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: {
+        DEFAULT: "1rem",
+        sm: "1.5rem",
+        lg: "2rem",
+      },
       screens: {
-        "2xl": "1400px",
+        "2xl": "1280px",
       },
     },
     fontFamily: {
-        display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        body: ['"Inter"', 'system-ui', 'sans-serif'],
-      },
+      display: ['"Plus Jakarta Sans"', '"Inter"', "system-ui", "sans-serif"],
+      body: ['"Inter"', "system-ui", "sans-serif"],
+    },
     extend: {
       colors: {
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
+          surface: "hsl(var(--success-surface))",
+          border: "hsl(var(--success-border))",
         },
         warning: {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
+          surface: "hsl(var(--warning-surface))",
+          border: "hsl(var(--warning-border))",
+        },
+        danger: {
+          DEFAULT: "hsl(var(--danger-text))",
+          surface: "hsl(var(--danger-surface))",
+          border: "hsl(var(--danger-border))",
+        },
+        info: {
+          DEFAULT: "hsl(var(--info))",
+          surface: "hsl(var(--info-surface))",
+          border: "hsl(var(--info-border))",
+        },
+        neutral: {
+          DEFAULT: "hsl(var(--neutral-text))",
+          surface: "hsl(var(--neutral-surface))",
+          border: "hsl(var(--neutral-border))",
+        },
+        brass: {
+          decorative: "hsl(var(--brass-decorative))",
+          readable: "hsl(var(--brass-readable))",
+        },
+        footer: {
+          DEFAULT: "hsl(var(--footer))",
+          text: "hsl(var(--footer-text))",
+          muted: "hsl(var(--footer-muted))",
+        },
+        skeleton: {
+          base: "hsl(var(--skeleton-base))",
+          highlight: "hsl(var(--skeleton-highlight))",
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -34,6 +75,8 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
+          hover: "hsl(var(--primary-hover))",
+          pressed: "hsl(var(--primary-pressed))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -72,8 +115,16 @@ export default {
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "7px",
+        sm: "5px",
+        control: "7px",
+        card: "10px",
+        dialog: "12px",
+        media: "8px",
+        status: "5px",
+      },
+      transitionTimingFunction: {
+        oxford: "cubic-bezier(0.2, 0.7, 0.2, 1)",
       },
       keyframes: {
         "accordion-down": {

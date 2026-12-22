@@ -38,7 +38,7 @@ function PromoBannerCard({
   const alt = banner.altText?.trim() ? banner.altText.trim() : "";
 
   const cardInner = (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border/80 dark:border-white/15 bg-card card-shadow dark:shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+    <div className="relative aspect-video w-full overflow-hidden rounded-card border border-border bg-card">
       {showImage ? (
         <img
           src={safeImageUrl!}
@@ -51,25 +51,25 @@ function PromoBannerCard({
           className={cn(
             "h-full w-full object-cover",
             safeLink &&
-              "transition-transform duration-300 group-hover:scale-[1.02]",
+              "transition-transform [transition-duration:220ms] ease-oxford group-hover:scale-[1.02]",
           )}
         />
       ) : (
         <div
           aria-hidden="true"
-          className="h-full w-full hero-gradient flex items-start justify-end p-5"
+          className="h-full w-full bg-footer flex items-start justify-end p-5"
         >
           {banner.bannerType === "offer" ? (
-            <Sparkles className="w-7 h-7 text-primary-foreground/35" />
+            <Sparkles className="w-6 h-6 text-footer-muted/60" />
           ) : (
-            <Megaphone className="w-7 h-7 text-primary-foreground/35" />
+            <Megaphone className="w-6 h-6 text-footer-muted/60" />
           )}
         </div>
       )}
 
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/10"
+        className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10"
       />
 
       <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex items-end justify-between gap-3">
@@ -77,7 +77,7 @@ function PromoBannerCard({
           <span className="block text-xs font-medium tracking-wide text-white/85 mb-1">
             {typeLabel}
           </span>
-          <h3 className="font-display text-base sm:text-lg font-bold text-white leading-snug line-clamp-2">
+          <h3 className="font-display text-base sm:text-lg font-semibold text-white leading-snug line-clamp-2">
             {banner.title}
           </h3>
         </div>
@@ -85,7 +85,7 @@ function PromoBannerCard({
         {safeLink && (
           <span
             aria-hidden="true"
-            className="shrink-0 w-9 h-9 rounded-full bg-white/15 backdrop-blur-sm text-white flex items-center justify-center group-hover:bg-white/25 transition-colors"
+            className="shrink-0 w-9 h-9 rounded-control bg-footer/80 border border-white/15 text-footer-text flex items-center justify-center group-hover:bg-footer transition-colors [transition-duration:140ms]"
           >
             <ArrowUpRight className="w-4 h-4" />
           </span>
@@ -100,7 +100,7 @@ function PromoBannerCard({
     }
 
     const linkClasses =
-      "group block w-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+      "group block w-full rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
     if (safeLink.kind === "internal") {
       return (
@@ -195,9 +195,9 @@ const PromotionalBannerCarousel = () => {
     return (
       <section
         aria-label="Offers and announcements"
-        className="pt-6 pb-2 sm:pt-8 sm:pb-4 bg-background"
+        className="pt-10 pb-2 sm:pt-12 sm:pb-4 bg-background"
       >
-        <div className="container mx-auto px-4 max-w-5xl">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto">
             <PromoBannerCard
               banner={singleBanner}
@@ -214,7 +214,7 @@ const PromotionalBannerCarousel = () => {
   return (
     <section
       aria-label="Offers and announcements"
-      className="pt-6 pb-2 sm:pt-8 sm:pb-4 bg-background"
+      className="pt-10 pb-2 sm:pt-12 sm:pb-4 bg-background"
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") {
           setIsPaused(true);
@@ -243,20 +243,20 @@ const PromotionalBannerCarousel = () => {
         }
       }}
     >
-      <div className="container mx-auto px-4 max-w-5xl">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <Carousel
           setApi={setCarouselApi}
           opts={{ align: "start", loop: true }}
           aria-label="Offers and announcements"
           className="w-full"
         >
-          <CarouselContent className="ml-0 md:-ml-4">
+          <CarouselContent className="ml-0 md:-ml-5">
             {promoBanners.map((banner, index) => (
               <CarouselItem
                 key={banner.id}
                 aria-roledescription="slide"
                 aria-label={`${index + 1} of ${promoBanners.length}: ${banner.title}`}
-                className="pl-0 md:pl-4 basis-full md:basis-1/2"
+                className="pl-0 md:pl-5 basis-full md:basis-1/2"
               >
                 <PromoBannerCard
                   banner={banner}
@@ -270,17 +270,17 @@ const PromotionalBannerCarousel = () => {
 
           <CarouselPrevious
             aria-label="Previous offer or announcement"
-            className="left-2 sm:left-3 h-11 w-11 min-h-[44px] min-w-[44px] bg-black/55 hover:bg-black/75 text-white border border-white/25 backdrop-blur-md shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+            className="left-2 sm:left-3 h-11 w-11 min-h-[44px] min-w-[44px] bg-card/95 hover:bg-card text-foreground border border-border shadow-sm transition-colors [transition-duration:140ms] focus-visible:ring-2 focus-visible:ring-ring"
           />
           <CarouselNext
             aria-label="Next offer or announcement"
-            className="right-2 sm:right-3 h-11 w-11 min-h-[44px] min-w-[44px] bg-black/55 hover:bg-black/75 text-white border border-white/25 backdrop-blur-md shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+            className="right-2 sm:right-3 h-11 w-11 min-h-[44px] min-w-[44px] bg-card/95 hover:bg-card text-foreground border border-border shadow-sm transition-colors [transition-duration:140ms] focus-visible:ring-2 focus-visible:ring-ring"
           />
         </Carousel>
 
         {snapCount > 1 && (
           <div
-            className="flex items-center justify-center gap-1 mt-1"
+            className="flex items-center justify-center gap-1 mt-2"
             role="group"
             aria-label="Slide pagination"
           >
@@ -293,14 +293,14 @@ const PromotionalBannerCarousel = () => {
                   aria-label={`Go to slide ${idx + 1} of ${snapCount}`}
                   aria-current={isCurrent ? "true" : undefined}
                   onClick={() => carouselApi?.scrollTo(idx)}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span
                     className={cn(
-                      "block h-2 rounded-full transition-all",
+                      "block h-1.5 rounded-full transition-[width,background-color] [transition-duration:180ms] ease-oxford",
                       isCurrent
                         ? "w-6 bg-primary"
-                        : "w-2 bg-foreground/25 dark:bg-white/25 hover:bg-foreground/45 dark:hover:bg-white/45",
+                        : "w-2 bg-border hover:bg-muted-foreground",
                     )}
                   />
                 </button>
