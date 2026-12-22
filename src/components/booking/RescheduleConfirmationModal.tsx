@@ -7,8 +7,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Loader2, AlertCircle } from "lucide-react";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
+import { displayTime } from "@/lib/time";
 import { RescheduleConfirmation } from "@/types/booking";
 
 const RescheduleConfirmationModal = ({
@@ -57,16 +58,38 @@ const RescheduleConfirmationModal = ({
         </DialogHeader>
 
         <div className="space-y-4">
-          
-          {/* Original Booking Info */}
-          <div className="bg-muted p-2.5 rounded-lg space-y-1">
-            <p className="text-sm font-medium text-foreground">Current Booking</p>
-            <p className="text-xs text-muted-foreground">Date: {format(new Date(confirmation.rescheduleDate), "MMM d, yyyy")}</p>
-            <p className="text-xs text-muted-foreground">Time: {confirmation.rescheduleStartTime} - {confirmation.rescheduleEndTime}</p>
+          {/* Original vs Proposed Booking Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {confirmation.originalDate && (
+              <div className="bg-muted border border-border p-3 rounded-control space-y-1">
+                <p className="text-xs font-semibold text-foreground">Current Booking</p>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  Date: {format(parseISO(confirmation.originalDate), "MMM d, yyyy")}
+                </p>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  Time: {displayTime(confirmation.originalStartTime ?? null)} – {displayTime(confirmation.originalEndTime ?? null)}
+                </p>
+              </div>
+            )}
+
+            <div
+              className={cn(
+                "bg-info-surface border border-info-border p-3 rounded-control space-y-1",
+                !confirmation.originalDate && "sm:col-span-2",
+              )}
+            >
+              <p className="text-xs font-semibold text-info">New Booking</p>
+              <p className="text-xs text-foreground tabular-nums">
+                Date: {format(new Date(confirmation.rescheduleDate), "MMM d, yyyy")}
+              </p>
+              <p className="text-xs text-foreground tabular-nums">
+                Time: {displayTime(confirmation.rescheduleStartTime)} – {displayTime(confirmation.rescheduleEndTime)}
+              </p>
+            </div>
           </div>
 
           {confirmation.extraMinutes >= 30 && !confirmation.nextHasUsedFreeExtension && confirmation.canUseFreeExtension && (
-            <div className="rounded-xl border p-3 space-y-2">
+            <div className="rounded-control border border-border p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium text-sm">
@@ -79,22 +102,25 @@ const RescheduleConfirmationModal = ({
 
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={confirmation.applyGraceExtension}
+                  aria-label="Use Free 10 Min Grace"
                   disabled={confirmation.nextHasUsedFreeExtension}
                   onClick={() =>
                     onGraceToggle(!confirmation.applyGraceExtension)
                   }
                   className={cn(
-                    "w-12 h-6 rounded-full relative transition",
+                    "w-12 h-6 rounded-full relative transition-colors [transition-duration:160ms]",
                     confirmation.applyGraceExtension
                       ? "bg-primary"
-                      : "bg-muted",
+                      : "bg-muted border border-input",
                     confirmation.nextHasUsedFreeExtension &&
                     "opacity-50"
                   )}
                 >
                   <span
                     className={cn(
-                      "absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition",
+                      "absolute left-1 top-1 w-4 h-4 bg-card rounded-full transition-transform [transition-duration:160ms]",
                       confirmation.applyGraceExtension &&
                       "translate-x-6"
                     )}
@@ -105,21 +131,22 @@ const RescheduleConfirmationModal = ({
           )}
 
           {/* Duration Change */}
-          <div className="border-l-2 border-blue-500 pl-3 space-y-1">
+          <div className="border border-border bg-card p-3 rounded-control space-y-1">
             <p className="text-sm font-medium text-foreground">Duration Change</p>
-            <p className="text-xs text-muted-foreground">Duration change: <span className="font-semibold">{confirmation.extraMinutes} minutes</span></p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Duration change: <span className="font-semibold text-foreground">{confirmation.extraMinutes} minutes</span>
+            </p>
             {confirmation.applyGraceExtension ? (
-              <p className="text-xs text-green-600 font-medium">
-                ✓ Free 10 minute grace applied.
-                You will save approximately ₹{confirmation.graceDiscount} on this extension.
+              <p className="text-xs text-success font-medium tabular-nums">
+                Free 10 minute grace applied. You will save approximately ₹{confirmation.graceDiscount} on this extension.
               </p>
             ) : (
               <p
                 className={cn(
                   "text-xs font-medium",
                   isFreeReschedule
-                    ? "text-green-600"
-                    : "text-yellow-600"
+                    ? "text-success"
+                    : "text-warning"
                 )}
               >
                 {infoMessage}
@@ -129,23 +156,23 @@ const RescheduleConfirmationModal = ({
 
           {/* Pricing Breakdown */}
           {confirmation.extraCost > 0 && (
-            <div className="bg-yellow-500/10 border border-yellow-500/20 p-3 rounded-lg space-y-2">
+            <div className="bg-warning-surface border border-warning-border p-3 rounded-control space-y-2">
               <div className="flex gap-2">
-                <AlertCircle className="w-4 h-4 text-yellow-600 flex-shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-warning flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-medium text-yellow-600">Paid Extension</p>
-                  <p className="text-xs text-yellow-600/80">Additional parking time selected. Extension charge applies.</p>
+                  <p className="text-sm font-medium text-warning">Paid Extension</p>
+                  <p className="text-xs text-foreground/80">Additional parking time selected. Extension charge applies.</p>
                 </div>
               </div>
-              <div className="mt-3 pt-3 border-t border-yellow-500/20 space-y-1">
-                <div className="flex justify-between text-xs">
+              <div className="mt-3 pt-3 border-t border-warning-border space-y-1">
+                <div className="flex justify-between text-xs tabular-nums">
                   <span>Current booking amount:</span>
                   <span className="font-semibold">₹{confirmation.newTotalPrice - confirmation.extraCost}</span>
                 </div>
 
                 <div className="space-y-2">
                   <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
+                    <div className="flex justify-between text-xs tabular-nums">
                       <span>
                         Parking extension ({confirmation.extraMinutes} mins)
                       </span>
@@ -156,7 +183,7 @@ const RescheduleConfirmationModal = ({
                     </div>
 
                     {confirmation.serviceFee > 0 && (
-                      <div className="flex justify-between text-xs">
+                      <div className="flex justify-between text-xs tabular-nums">
                         <span>Platform fee</span>
 
                         <span className="font-semibold">
@@ -167,7 +194,7 @@ const RescheduleConfirmationModal = ({
                   </div>
 
                   {confirmation.graceApplied && (
-                    <div className="flex justify-between items-start text-xs text-green-600 bg-green-500/5 rounded-md px-2 py-2">
+                    <div className="flex justify-between items-start text-xs text-success bg-success-surface border border-success-border rounded-status px-2 py-2 tabular-nums">
                       <span className="pr-3">
                         Estimated extension discount (10 mins)
                       </span>
@@ -179,9 +206,9 @@ const RescheduleConfirmationModal = ({
                   )}
                 </div>
 
-                <div className="flex justify-between text-sm font-bold border-t border-yellow-500/20 pt-2 mt-2">
+                <div className="flex justify-between text-sm font-bold border-t border-warning-border pt-2 mt-2 tabular-nums">
                   <span>Booking total after extension:</span>
-                  <span className="text-yellow-600">₹{confirmation.newTotalPrice}</span>
+                  <span className="text-warning">₹{confirmation.newTotalPrice}</span>
                 </div>
               </div>
             </div>

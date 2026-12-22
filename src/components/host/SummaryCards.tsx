@@ -12,22 +12,22 @@ const EARNINGS_TOOLTIP =
   "Your potential share after ParkMitra's commission. Cancelled bookings are not included. This is the amount that goes into your payouts.";
 
 const SummaryCards = ({ listingsCount, totalBookings, totalEarnings, avgRating }: SummaryCardsProps) => (
-  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-    <div className="bg-card rounded-2xl p-5 card-shadow">
+  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div className="bg-card border border-border rounded-card p-5">
       <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-        <Car className="w-4 h-4" /> My Spaces
+        <Car className="w-4 h-4 shrink-0" aria-hidden="true" /> My Spaces
       </div>
-      <p className="text-2xl font-bold text-foreground">{listingsCount}</p>
+      <p className="text-2xl font-bold text-foreground tabular-nums">{listingsCount}</p>
     </div>
-    <div className="bg-card rounded-2xl p-5 card-shadow">
+    <div className="bg-card border border-border rounded-card p-5">
       <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-        <BarChart3 className="w-4 h-4" /> Total Bookings
+        <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" /> Total Bookings
       </div>
-      <p className="text-2xl font-bold text-foreground">{totalBookings}</p>
+      <p className="text-2xl font-bold text-foreground tabular-nums">{totalBookings}</p>
     </div>
-    <div className="bg-card rounded-2xl p-5 card-shadow">
+    <div className="bg-card border border-border rounded-card p-5">
       <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-        <IndianRupee className="w-4 h-4" />
+        <IndianRupee className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span>Potential earnings</span>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -44,13 +44,13 @@ const SummaryCards = ({ listingsCount, totalBookings, totalEarnings, avgRating }
           </TooltipContent>
         </Tooltip>
       </div>
-      <p className="text-2xl font-bold text-foreground">₹{totalEarnings.toLocaleString()}</p>
+      <p className="text-2xl font-bold text-foreground tabular-nums">₹{totalEarnings.toLocaleString()}</p>
     </div>
-    <div className="bg-card rounded-2xl p-5 card-shadow">
+    <div className="bg-card border border-border rounded-card p-5">
       <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-        <Star className="w-4 h-4" /> Avg Rating
+        <Star className="w-4 h-4 shrink-0" aria-hidden="true" /> Avg Rating
       </div>
-      <p className="text-2xl font-bold text-foreground">{avgRating}</p>
+      <p className="text-2xl font-bold text-foreground tabular-nums">{avgRating}</p>
     </div>
   </div>
 );

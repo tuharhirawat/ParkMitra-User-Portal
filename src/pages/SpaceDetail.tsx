@@ -554,7 +554,7 @@ const SpaceDetail = () => {
 
           {/* Booking sidebar */}
           <aside className="min-w-0">
-            <div className="bg-card border border-border rounded-card p-5 space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto">
+            <div className="bg-card border border-border rounded-card p-5 space-y-4">
               <div className="pb-4 border-b border-border flex items-baseline justify-between gap-2 flex-wrap">
                 <div className="flex items-baseline gap-1 tabular-nums">
                   <span className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-foreground leading-none">
@@ -680,9 +680,18 @@ const SpaceDetail = () => {
                     )}
                   </div>
 
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    Duration: {effectiveHours > 0 ? `${effectiveHours.toFixed(1)} hours` : "Invalid range"}
-                  </p>
+                  {selectedDate && !bookingClosedToday && effectiveHours > 0 && (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      Duration:{" "}
+                      {(() => {
+                        const h = Math.floor(duration / 60);
+                        const m = duration % 60;
+                        if (h > 0 && m > 0) return `${h} hr${h > 1 ? "s" : ""} ${m} min${m > 1 ? "s" : ""}`;
+                        if (h > 0) return `${h} hr${h > 1 ? "s" : ""}`;
+                        return `${m} min${m !== 1 ? "s" : ""}`;
+                      })()}
+                    </p>
+                  )}
                 </div>
               )}
 

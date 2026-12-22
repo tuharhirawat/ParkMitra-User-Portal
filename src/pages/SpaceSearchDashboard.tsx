@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import ParkingCard from "@/components/ParkingCard";
@@ -18,36 +18,105 @@ import { getErrorMessage } from "@/services/api";
 import { VehicleType, VEHICLE_TYPE_META } from "@/enums/vehicleTypeEnum";
 import { cn } from "@/lib/utils";
 
+const SCROLL_STORAGE_PREFIX = "parkmitra:search-scroll:";
+
+const parseValidVehicle = (raw: string | null): VehicleType | null => {
+  if (!raw) return null;
+  const values = Object.values(VehicleType) as string[];
+  return values.includes(raw) ? (raw as VehicleType) : null;
+};
+
+const parseValidPage = (raw: string | null): number => {
+  const num = Number(raw);
+  return Number.isInteger(num) && num >= 1 ? num : 1;
+};
+
 const SpaceSearchDashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
+  const urlStateId = searchParams.get("state") ?? "";
+  const urlCityId = searchParams.get("city") ?? "";
+  const urlVehicle = parseValidVehicle(searchParams.get("vehicle"));
+  const urlPage = parseValidPage(searchParams.get("page"));
+
   const prevUrlQueryRef = useRef(urlQuery);
+  const prevStateIdRef = useRef(urlStateId);
+  const searchKey = searchParams.toString();
+  const searchKeyRef = useRef(searchKey);
+  const restoredForKeyRef = useRef<string | null>(null);
+
   const [query, setQuery] = useState(urlQuery);
   const [searchInput, setSearchInput] = useState(urlQuery);
-  const [selectedVehicle, setSelectedVehicle] = useState<VehicleType | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
+  const [selectedVehicle, setSelectedVehicle] = useState<VehicleType | null>(urlVehicle);
+  const [showFilters, setShowFilters] = useState(
+    Boolean(urlStateId || urlCityId || urlVehicle),
+  );
   const [userLocation, setUserLocation] =
     useState<{
       lat: number;
       lng: number;
     } | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(urlPage);
   const [states, setStates] = useState<State[]>([]);
   const [cities, setCities] = useState<City[]>([]);
-  const [selectedStateId, setSelectedStateId] = useState("");
-  const [selectedCityId, setSelectedCityId] = useState("");
+  const [selectedStateId, setSelectedStateId] = useState(urlStateId);
+  const [selectedCityId, setSelectedCityId] = useState(urlCityId);
   const [loadingStates, setLoadingStates] = useState(false);
   const [loadingCities, setLoadingCities] = useState(false);
   const [statesError, setStatesError] = useState<string | null>(null);
   const [citiesError, setCitiesError] = useState<string | null>(null);
 
   useEffect(() => {
+    searchKeyRef.current = searchKey;
+  }, [searchKey]);
+
+  const updateUrlParams = useCallback(
+    (overrides: {
+      q?: string;
+      state?: string;
+      city?: string;
+      vehicle?: VehicleType | null;
+      page?: number;
+    }) => {
+      const next = new URLSearchParams(searchParams);
+      const qVal = overrides.q !== undefined ? overrides.q : query;
+      const stateVal = overrides.state !== undefined ? overrides.state : selectedStateId;
+      const cityVal = overrides.city !== undefined ? overrides.city : selectedCityId;
+      const vehicleVal = overrides.vehicle !== undefined ? overrides.vehicle : selectedVehicle;
+      const pageVal = overrides.page !== undefined ? overrides.page : page;
+
+      if (qVal) next.set("q", qVal);
+      else next.delete("q");
+
+      if (stateVal) next.set("state", stateVal);
+      else next.delete("state");
+
+      if (cityVal) next.set("city", cityVal);
+      else next.delete("city");
+
+      if (vehicleVal) next.set("vehicle", vehicleVal);
+      else next.delete("vehicle");
+
+      if (pageVal > 1) next.set("page", String(pageVal));
+      else next.delete("page");
+
+      setSearchParams(next, { replace: true });
+    },
+    [page, query, searchParams, selectedCityId, selectedStateId, selectedVehicle, setSearchParams],
+  );
+
+  useEffect(() => {
     if (!selectedStateId) {
       setCities([]);
-      setSelectedCityId("");
+      if (prevStateIdRef.current !== "") {
+        setSelectedCityId("");
+      }
+      prevStateIdRef.current = selectedStateId;
       setCitiesError(null);
       return;
     }
+
+    prevStateIdRef.current = selectedStateId;
 
     let cancelled = false;
     const loadCities = async () => {
@@ -111,9 +180,9 @@ const SpaceSearchDashboard = () => {
       prevUrlQueryRef.current = urlQuery;
       setSearchInput(urlQuery);
       setQuery(urlQuery);
-      setPage(1);
+      setPage(urlPage);
     }
-  }, [urlQuery]);
+  }, [urlQuery, urlPage]);
 
   useEffect(() => {
     if (searchInput === query) return;
@@ -123,18 +192,11 @@ const SpaceSearchDashboard = () => {
       setQuery(trimmed);
       setPage(1);
       prevUrlQueryRef.current = trimmed;
-
-      const nextParams = new URLSearchParams(searchParams);
-      if (trimmed) {
-        nextParams.set("q", trimmed);
-      } else {
-        nextParams.delete("q");
-      }
-      setSearchParams(nextParams, { replace: true });
+      updateUrlParams({ q: trimmed, page: 1 });
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [searchInput, query, searchParams, setSearchParams]);
+  }, [searchInput, query, updateUrlParams]);
 
   const {
     data,
@@ -150,7 +212,42 @@ const SpaceSearchDashboard = () => {
   const spaces = data?.items ?? [];
 
   useEffect(() => {
-    navigator.geolocation.getCurrentPosition(
+    if (isLoading || !data) return;
+    if (restoredForKeyRef.current === searchKey) return;
+
+    const storageKey = `${SCROLL_STORAGE_PREFIX}${searchKey}`;
+    try {
+      const raw = sessionStorage.getItem(storageKey);
+      if (raw !== null) {
+        const y = Number(raw);
+        sessionStorage.removeItem(storageKey);
+        restoredForKeyRef.current = searchKey;
+        if (Number.isFinite(y) && y > 0) {
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: y, behavior: "auto" });
+          });
+        }
+      } else {
+        restoredForKeyRef.current = searchKey;
+      }
+    } catch {
+      restoredForKeyRef.current = searchKey;
+    }
+  }, [data, isLoading, searchKey]);
+
+  const handleSaveScroll = useCallback(() => {
+    try {
+      sessionStorage.setItem(
+        `${SCROLL_STORAGE_PREFIX}${searchKeyRef.current}`,
+        String(window.scrollY),
+      );
+    } catch {
+      // sessionStorage may be unavailable in restricted contexts
+    }
+  }, []);
+
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
       (pos) => {
         setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
       },
@@ -159,6 +256,23 @@ const SpaceSearchDashboard = () => {
       }
     );
   }, []);
+
+  const activeFilterCount =
+    (query ? 1 : 0) +
+    (selectedStateId ? 1 : 0) +
+    (selectedCityId ? 1 : 0) +
+    (selectedVehicle ? 1 : 0);
+
+  const handleResetFilters = () => {
+    setSearchInput("");
+    setQuery("");
+    setSelectedStateId("");
+    setSelectedCityId("");
+    setSelectedVehicle(null);
+    setPage(1);
+    prevUrlQueryRef.current = "";
+    setSearchParams({}, { replace: true });
+  };
 
   return (
     <div className="bg-background">
@@ -190,9 +304,7 @@ const SpaceSearchDashboard = () => {
                   setQuery("");
                   setPage(1);
                   prevUrlQueryRef.current = "";
-                  const nextParams = new URLSearchParams(searchParams);
-                  nextParams.delete("q");
-                  setSearchParams(nextParams, { replace: true });
+                  updateUrlParams({ q: "", page: 1 });
                 }}
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -205,13 +317,15 @@ const SpaceSearchDashboard = () => {
             aria-expanded={showFilters}
             aria-controls="search-filters-panel"
             className={cn(
-              "min-h-[44px] h-11 px-4 gap-2 shrink-0",
-              showFilters && "bg-accent text-accent-foreground border-primary/40 hover:bg-accent",
+              "min-h-[44px] h-11 px-4 gap-2 shrink-0 tabular-nums",
+              (showFilters || activeFilterCount > 0) && "bg-accent text-accent-foreground border-primary/40 hover:bg-accent",
             )}
             onClick={() => setShowFilters(!showFilters)}
           >
             <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-            Filters
+            <span>
+              Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+            </span>
           </Button>
         </div>
 
@@ -243,6 +357,7 @@ const SpaceSearchDashboard = () => {
                         setSelectedStateId(stateId);
                         setSelectedCityId("");
                         setPage(1);
+                        updateUrlParams({ state: stateId, city: "", page: 1 });
                       }}
                     />
                     {statesError && (
@@ -270,6 +385,7 @@ const SpaceSearchDashboard = () => {
                       onChange={(cityId) => {
                         setSelectedCityId(cityId);
                         setPage(1);
+                        updateUrlParams({ city: cityId, page: 1 });
                       }}
                     />
                     {citiesError && (
@@ -277,42 +393,63 @@ const SpaceSearchDashboard = () => {
                         {citiesError}
                       </p>
                     )}
+                    {selectedStateId && !selectedCityId && !citiesError && (
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        Select a city to filter results by location.
+                      </p>
+                    )}
                   </div>
                 </div>
 
                 {/* Vehicle Type */}
-                <div>
-                  <span className="text-[13px] font-medium text-foreground mb-1.5 block">
-                    Vehicle Type
-                  </span>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <span className="text-[13px] font-medium text-foreground mb-1.5 block">
+                      Vehicle Type
+                    </span>
 
-                  <div className="flex flex-wrap gap-2">
-                    {Object.values(VehicleType).map((type) => {
-                      const { label, icon: Icon } = VEHICLE_TYPE_META[type];
-                      const isSelected = selectedVehicle === type;
+                    <div className="flex flex-wrap gap-2">
+                      {Object.values(VehicleType).map((type) => {
+                        const { label, icon: Icon } = VEHICLE_TYPE_META[type];
+                        const isSelected = selectedVehicle === type;
 
-                      return (
-                        <Button
-                          key={type}
-                          type="button"
-                          variant="outline"
-                          aria-pressed={isSelected}
-                          className={cn(
-                            "gap-2 min-h-[44px] sm:min-h-[40px] px-4",
-                            isSelected &&
-                              "bg-accent text-accent-foreground border-primary/40 hover:bg-accent",
-                          )}
-                          onClick={() => {
-                            setSelectedVehicle(selectedVehicle === type ? null : type);
-                            setPage(1);
-                          }}
-                        >
-                          <Icon className="w-4 h-4" aria-hidden="true" />
-                          {label}
-                        </Button>
-                      );
-                    })}
+                        return (
+                          <Button
+                            key={type}
+                            type="button"
+                            variant="outline"
+                            aria-pressed={isSelected}
+                            className={cn(
+                              "gap-2 min-h-[44px] sm:min-h-[40px] px-4",
+                              isSelected &&
+                                "bg-accent text-accent-foreground border-primary/40 hover:bg-accent",
+                            )}
+                            onClick={() => {
+                              const nextVehicle = selectedVehicle === type ? null : type;
+                              setSelectedVehicle(nextVehicle);
+                              setPage(1);
+                              updateUrlParams({ vehicle: nextVehicle, page: 1 });
+                            }}
+                          >
+                            <Icon className="w-4 h-4" aria-hidden="true" />
+                            {label}
+                          </Button>
+                        );
+                      })}
+                    </div>
                   </div>
+
+                  {activeFilterCount > 0 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-[40px] text-muted-foreground hover:text-foreground"
+                      onClick={handleResetFilters}
+                    >
+                      Reset filters
+                    </Button>
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -325,6 +462,22 @@ const SpaceSearchDashboard = () => {
               ? "Loading..."
               : `${data?.totalCount ?? 0} Parking Space${(data?.totalCount ?? 0) !== 1 ? "s" : ""} Found`}
           </h2>
+          {activeFilterCount > 0 && !showFilters && (
+            <div className="flex items-center gap-3 text-sm">
+              <span className="text-muted-foreground tabular-nums">
+                {activeFilterCount} active {activeFilterCount === 1 ? "filter" : "filters"}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-[36px] px-2.5 text-primary hover:text-primary-hover"
+                onClick={handleResetFilters}
+              >
+                Reset filters
+              </Button>
+            </div>
+          )}
         </div>
 
         {isError ? (
@@ -351,14 +504,20 @@ const SpaceSearchDashboard = () => {
                     key={s.id}
                     space={s}
                     userLocation={userLocation}
+                    onNavigate={handleSaveScroll}
                   />
                 ))}
               </div>
             ) : (
-              <div className="rounded-card border border-border bg-card py-14 px-6 text-center">
+              <div className="rounded-card border border-border bg-card py-14 px-6 text-center space-y-3">
                 <p className="text-muted-foreground text-base">
                   No parking spaces available.
                 </p>
+                {activeFilterCount > 0 && (
+                  <Button type="button" variant="outline" size="sm" onClick={handleResetFilters}>
+                    Reset filters
+                  </Button>
+                )}
               </div>
             )}
 
@@ -369,6 +528,7 @@ const SpaceSearchDashboard = () => {
                   totalPages={data.totalPages}
                   onPageChange={(p) => {
                     setPage(p);
+                    updateUrlParams({ page: p });
                     window.scrollTo({
                       top: 0,
                       behavior: "smooth",

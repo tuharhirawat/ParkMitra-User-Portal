@@ -18,20 +18,25 @@ const SpaceCard = ({ space, onSelect }: SpaceCardProps) => {
       tabIndex={0}
       onClick={() => onSelect(space.id)}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") onSelect(space.id);
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(space.id);
+        }
       }}
-      className="group bg-card rounded-2xl p-5 card-shadow space-y-4 cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      aria-label={`Manage parking space: ${space.title}`}
+      className="group bg-card border border-border rounded-card p-5 h-full flex flex-col gap-4 cursor-pointer transition-[transform,border-color] [transition-duration:180ms] ease-oxford [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <div className="relative h-36 rounded-xl overflow-hidden bg-muted">
+      <div className="relative h-36 rounded-media overflow-hidden bg-muted shrink-0">
         {cover ? (
           <img
             src={cover}
             alt={space.title}
-            className="w-full h-full object-cover transition-transform group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform [transition-duration:220ms] ease-oxford [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.02]"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-            <ImageOff className="w-6 h-6" />
+          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
+            <ImageOff className="w-5 h-5" aria-hidden="true" />
+            <span className="text-xs font-medium">No image available</span>
           </div>
         )}
 
@@ -46,10 +51,10 @@ const SpaceCard = ({ space, onSelect }: SpaceCardProps) => {
             variant="outline"
             className={
               space.activeCount > 0
-                ? "bg-green-500/10 text-green-600 border-green-500/20"
+                ? "bg-success-surface text-success border-success-border"
                 : space.available
-                ? "bg-blue-500/10 text-blue-600 border-blue-500/20"
-                : "bg-red-500/10 text-red-600 border-red-500/20"
+                ? "bg-info-surface text-info border-info-border"
+                : "bg-danger-surface text-danger border-danger-border"
             }
           >
             {space.activeCount > 0 ? `${space.activeCount} In Use` : space.available ? "Available" : "Disabled"}
@@ -57,31 +62,31 @@ const SpaceCard = ({ space, onSelect }: SpaceCardProps) => {
         </div>
       </div>
 
-      <div className="space-y-1">
-        <h3 className="font-bold text-foreground truncate">{space.title}</h3>
-        <p className="text-sm text-muted-foreground flex items-center gap-1 truncate">
-          <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-          <span className="truncate">
+      <div className="space-y-1 min-w-0">
+        <h3 className="font-display font-semibold text-foreground leading-snug break-words">{space.title}</h3>
+        <p className="text-sm text-muted-foreground flex items-start gap-1 min-w-0">
+          <MapPin className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" aria-hidden="true" />
+          <span className="break-words min-w-0">
             {space.address}, {space.city}
           </span>
         </p>
       </div>
 
-      <div className="flex items-center justify-between text-sm">
-        <span className="flex items-center gap-1 text-muted-foreground">
-          <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
+          <Star className="w-3.5 h-3.5 text-brass-readable fill-brass-decorative shrink-0" aria-hidden="true" />
           {space.reviewCount > 0 ? `${space.rating.toFixed(1)} (${space.reviewCount})` : "No reviews yet"}
         </span>
-        <span className="flex items-center gap-1 text-muted-foreground">
-          <CalendarClock className="w-3.5 h-3.5" />
+        <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
+          <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           {space.upcomingCount} upcoming
         </span>
       </div>
 
-      <div className="flex items-center justify-between pt-3 border-t border-border">
-        <span className="text-xs text-muted-foreground">₹{space.pricePerHour}/hr · {space.totalBookings} bookings</span>
-        <span className="flex items-center font-semibold text-foreground">
-          <IndianRupee className="w-3.5 h-3.5" />
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border">
+        <span className="text-xs text-muted-foreground tabular-nums">₹{space.pricePerHour}/hr · {space.totalBookings} bookings</span>
+        <span className="flex items-center font-semibold text-foreground tabular-nums">
+          <IndianRupee className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           {space.earnings.toLocaleString("en-IN")}
         </span>
       </div>

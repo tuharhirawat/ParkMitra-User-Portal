@@ -42,7 +42,7 @@ const BookingCard = ({
 }: BookingCardProps) => {
   const cfg = statusConfig[booking.computedStatus as keyof typeof statusConfig] ?? {
     label: humanizeStatus(booking.computedStatus),
-    color: "bg-muted text-muted-foreground border-border",
+    color: "bg-neutral-surface text-neutral border-neutral-border",
   };
   const cancelledBooking =
     booking.computedStatus === "cancelled" ||
@@ -53,24 +53,24 @@ const BookingCard = ({
       ? {
           Icon: Clock,
           text: `Refund of ${formatRupees(booking.refundAmount ?? 0)} is being processed`,
-          className: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+          className: "bg-warning-surface text-warning border-warning-border",
         }
       : booking.refundStatus === RefundStatus.refunded
         ? {
             Icon: CheckCircle2,
             text: `${formatRupees(booking.refundAmount ?? 0)} refunded`,
-            className: "bg-green-500/10 text-green-600 border-green-500/20",
+            className: "bg-success-surface text-success border-success-border",
           }
         : booking.refundStatus == null
           ? {
               Icon: Ban,
               text: "No refund",
-              className: "bg-muted text-muted-foreground border-border",
+              className: "bg-neutral-surface text-neutral border-neutral-border",
             }
           : {
               Icon: Clock,
               text: humanizeStatus(booking.refundStatus),
-              className: "bg-muted text-muted-foreground border-border",
+              className: "bg-neutral-surface text-neutral border-neutral-border",
             };
 
   return (
@@ -87,15 +87,15 @@ const BookingCard = ({
 
           {!cancelledBooking && canExtendBooking(booking) && (
             booking.hasUsedFreeExtension ? (
-              <Badge variant="outline" className="bg-yellow-500/20 text-yellow-700 text-xs">
+              <Badge variant="outline" className="bg-warning-surface text-warning border-warning-border text-xs">
                 Grace Used
               </Badge>
             ) : booking.computedStatus === "Completed" ? (
-              <Badge variant="outline" className="bg-blue-500/20 text-blue-700 text-xs">
+              <Badge variant="outline" className="bg-info-surface text-info border-info-border text-xs">
                 Grace Unused
               </Badge>
             ) : (
-              <Badge variant="outline" className="bg-green-500/20 text-green-700 text-xs">
+              <Badge variant="outline" className="bg-success-surface text-success border-success-border text-xs">
                 Grace Available
               </Badge>
             )

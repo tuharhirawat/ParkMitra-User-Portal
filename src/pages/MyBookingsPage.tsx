@@ -465,6 +465,9 @@ const MyBookingsPage = () => {
         currentBookingPrice: result.currentBookingPrice,
         baseTotalPayable: result.totalPayable,
         baseParkingExtensionCost: result.parkingExtensionCost,
+        originalDate: booking.bookingDate,
+        originalStartTime: booking.startTime,
+        originalEndTime: booking.endTime,
       });
     }
     catch (err: unknown) {
@@ -664,12 +667,26 @@ const MyBookingsPage = () => {
             className="space-y-6"
           >
             <TabsList className="grid w-full max-w-md grid-cols-2">
-              <TabsTrigger value={BookingTab.active}>
-                Active ({loadingCounts ? "..." : activeCount})
+              <TabsTrigger value={BookingTab.active} className="tabular-nums gap-1.5">
+                <span>Active</span>
+                {loadingCounts ? (
+                  <span className="text-xs text-muted-foreground" aria-label="Loading active count">
+                    (Loading)
+                  </span>
+                ) : (
+                  <span>({activeCount})</span>
+                )}
               </TabsTrigger>
 
-              <TabsTrigger value={BookingTab.history}>
-                History ({loadingCounts ? "..." : historyCount})
+              <TabsTrigger value={BookingTab.history} className="tabular-nums gap-1.5">
+                <span>History</span>
+                {loadingCounts ? (
+                  <span className="text-xs text-muted-foreground" aria-label="Loading history count">
+                    (Loading)
+                  </span>
+                ) : (
+                  <span>({historyCount})</span>
+                )}
               </TabsTrigger>
             </TabsList>
 

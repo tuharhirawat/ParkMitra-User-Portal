@@ -185,13 +185,15 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
             <button
               key={tab.id}
               type="button"
+              aria-pressed={isActive}
               onClick={() => setStatusTab(tab.id)}
               className={`
-                px-4 py-2 rounded-xl text-sm font-medium
-                border transition-colors
+                min-h-[40px] px-4 py-2 rounded-control text-sm font-medium
+                border transition-[color,background-color,border-color] [transition-duration:150ms] ease-oxford tabular-nums
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background
                 ${isActive
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card text-muted-foreground border-border hover:text-foreground"
+                  ? "bg-accent text-accent-foreground border-primary/40"
+                  : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-secondary/60"
                 }
               `}
             >
@@ -280,8 +282,8 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
                       )}
                     </p>
                   </div>
-                  <div className="flex items-center justify-betweensm:justify-end gap-3 flex-shrink-0">
-                    <span className="text-sm font-semibold text-foreground">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0">
+                    <span className="text-sm font-semibold text-foreground tabular-nums">
                       ₹ {Number(booking.totalPrice).toLocaleString("en-IN")}
                     </span>
 
@@ -299,10 +301,13 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
         )}
 
         {result && result.totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 pt-5">
+          <nav aria-label="Space booking pages" className="flex items-center justify-center gap-2 pt-5">
             <Button
+              type="button"
               variant="outline"
               size="icon"
+              aria-label="Previous page"
+              className="min-w-[44px] min-h-[44px]"
               disabled={page === 1 || loadingList}
               onClick={() =>
                 setPage((currentPage) =>
@@ -310,17 +315,20 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
                 )
               }
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </Button>
 
-            <span className="text-sm text-muted-foreground px-2">
+            <span className="text-sm text-muted-foreground px-2 tabular-nums">
               Page {result.page} of{" "}
               {result.totalPages}
             </span>
 
             <Button
+              type="button"
               variant="outline"
               size="icon"
+              aria-label="Next page"
+              className="min-w-[44px] min-h-[44px]"
               disabled={page === result.totalPages || loadingList}
               onClick={() =>
                 setPage((currentPage) =>
@@ -331,9 +339,9 @@ const HostSpaceOverviewBookingsTab = ({ spaceId }: HostSpaceOverviewBookingsTabP
                 )
               }
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </Button>
-          </div>
+          </nav>
         )}
       </div>
     </div>

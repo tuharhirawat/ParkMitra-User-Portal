@@ -132,9 +132,9 @@ const HostDashboard = () => {
         </h1>
 
         {payoutSummaryQuery.data && !payoutSummaryQuery.data.hasPayoutAccount && (
-          <div role="status" className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div role="status" className="bg-warning-surface border border-warning-border rounded-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <AlertTriangle className="w-5 h-5 text-warning shrink-0" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">Add your payout details so we can pay you</p>
             </div>
             <Button type="button" size="sm" onClick={openAccountForm} className="min-h-[44px] px-4 shrink-0">

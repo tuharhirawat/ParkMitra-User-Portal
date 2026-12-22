@@ -34,12 +34,12 @@ export const isBookingActiveNow = (booking: Booking, now: Date) => {
 export const getStatusStyles = (status?: string) => {
   switch (status) {
     case "approved":
-      return { text: "Approved", className: "bg-green-500/10 text-green-500 border-green-500/30" };
+      return { text: "Approved", className: "bg-success-surface text-success border-success-border" };
     case "pending":
-      return { text: "Under Review", className: "bg-yellow-500/10 text-yellow-500 border-yellow-500/30" };
+      return { text: "Under Review", className: "bg-warning-surface text-warning border-warning-border" };
     case "rejected":
-      return { text: "Rejected", className: "bg-red-500/10 text-red-500 border-red-500/30" };
+      return { text: "Rejected", className: "bg-danger-surface text-danger border-danger-border" };
     default:
-      return { text: "Unknown", className: "bg-muted" };
+      return { text: "Unknown", className: "bg-neutral-surface text-neutral border-neutral-border" };
   }
 };

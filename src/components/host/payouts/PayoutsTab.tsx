@@ -19,14 +19,14 @@ const formatRupees = (n: number) =>
   `₹${Number(n ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const STATUS_META: Record<PayoutStatus, { label: string; Icon: typeof Clock; cls: string }> = {
-  [PayoutStatus.pending]: { label: "Pending", Icon: Clock, cls: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  [PayoutStatus.onhold]: { label: "On hold", Icon: AlertTriangle, cls: "bg-destructive/10 text-destructive border-destructive/30" },
-  [PayoutStatus.paid]: { label: "Paid", Icon: CheckCircle2, cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  [PayoutStatus.pending]: { label: "Pending", Icon: Clock, cls: "bg-warning-surface text-warning border-warning-border" },
+  [PayoutStatus.onhold]: { label: "On hold", Icon: AlertTriangle, cls: "bg-warning-surface text-warning border-warning font-semibold" },
+  [PayoutStatus.paid]: { label: "Paid", Icon: CheckCircle2, cls: "bg-success-surface text-success border-success-border" },
 };
 
 const RetryBox = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
-  <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <p className="text-sm text-destructive">{message}</p>
+  <div role="alert" className="bg-danger-surface border border-danger-border rounded-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <p className="text-sm text-danger">{message}</p>
     <Button type="button" variant="outline" size="sm" onClick={onRetry} className="min-h-[44px] gap-2 shrink-0">
       <RefreshCw className="w-4 h-4" aria-hidden="true" />Retry
     </Button>

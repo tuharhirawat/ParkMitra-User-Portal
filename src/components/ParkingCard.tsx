@@ -12,9 +12,10 @@ import NoImagePlaceholder from "@/components/NoImagePlaceholder";
 interface ParkingCardProps {
   space: ParkingSpaceSearchDashboardSummary;
   userLocation: { lat: number; lng: number } | null;
+  onNavigate?: () => void;
 }
 
-const ParkingCard = ({ space, userLocation }: ParkingCardProps) => {
+const ParkingCard = ({ space, userLocation, onNavigate }: ParkingCardProps) => {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -36,6 +37,8 @@ const ParkingCard = ({ space, userLocation }: ParkingCardProps) => {
   return (
     <Link
       to={`/space/db_${space.id}`}
+      aria-label={`View parking details: ${space.title}`}
+      onClick={onNavigate}
       className="group block h-full min-w-0 rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <article className="bg-card text-card-foreground border border-border rounded-card overflow-hidden h-full flex flex-col transition-[transform,border-color] [transition-duration:180ms] ease-oxford [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-primary/40">
@@ -82,17 +85,23 @@ const ParkingCard = ({ space, userLocation }: ParkingCardProps) => {
             <h3 className="font-display font-semibold text-foreground text-[16px] sm:text-[17px] leading-[1.3] break-words min-w-0">
               {space.title}
             </h3>
-            <div
-              className="flex items-center gap-1 text-[13px] shrink-0 pt-0.5 tabular-nums"
-              aria-label={`Rated ${space.rating} out of 5 from ${space.reviewCount} ${reviewLabel}`}
-            >
-              <Star
-                className="w-3.5 h-3.5 text-brass-readable fill-brass-decorative shrink-0"
-                aria-hidden="true"
-              />
-              <span className="font-semibold text-foreground">{space.rating}</span>
-              <span className="text-muted-foreground text-xs">({space.reviewCount})</span>
-            </div>
+            {space.reviewCount > 0 ? (
+              <div
+                className="flex items-center gap-1 text-[13px] shrink-0 pt-0.5 tabular-nums"
+                aria-label={`Rated ${space.rating} out of 5 from ${space.reviewCount} ${reviewLabel}`}
+              >
+                <Star
+                  className="w-3.5 h-3.5 text-brass-readable fill-brass-decorative shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="font-semibold text-foreground">{space.rating}</span>
+                <span className="text-muted-foreground text-xs">({space.reviewCount})</span>
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground shrink-0 pt-0.5">
+                No reviews yet
+              </span>
+            )}
           </div>
 
           <div className="mt-2 flex items-start gap-1.5 text-[13px] leading-snug text-muted-foreground min-w-0">
@@ -101,9 +110,11 @@ const ParkingCard = ({ space, userLocation }: ParkingCardProps) => {
           </div>
 
           <div className="mt-3 pb-4 flex flex-wrap items-center gap-1.5">
-            <Badge variant="secondary" className="text-[11px] font-medium tabular-nums">
-              {distance ? `~${distance}m from you` : "Nearby"}
-            </Badge>
+            {distance !== null && (
+              <Badge variant="secondary" className="text-[11px] font-medium tabular-nums">
+                ~{distance}m from you
+              </Badge>
+            )}
             {space.vehicleTypes.map((type) => {
               const { label, icon: Icon } = VEHICLE_TYPE_META[type];
               return (

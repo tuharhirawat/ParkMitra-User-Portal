@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -28,6 +28,8 @@ const BookingDatePicker = ({
   setErrors,
   timezone,
 }: BookingDatePickerProps) => {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const { date: todayStr } = getCurrentDateTimeInTimezone(timezone);
   const [y, m, d] = todayStr.split("-").map(Number);
   const todayInSpaceTz = new Date(y, m - 1, d);
@@ -37,9 +39,10 @@ const BookingDatePicker = ({
       <label className="text-[13px] font-medium text-foreground mb-1.5 block">
         Date
       </label>
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            ref={triggerRef}
             type="button"
             variant="outline"
             className={cn(
@@ -65,6 +68,10 @@ const BookingDatePicker = ({
               setSelectedDate(d);
               setSelectedSlotId("");
               setErrors((prev) => ({ ...prev, date: "" }));
+              if (d) {
+                setOpen(false);
+                requestAnimationFrame(() => triggerRef.current?.focus());
+              }
             }}
             disabled={(date) => date < todayInSpaceTz}
             defaultMonth={todayInSpaceTz}

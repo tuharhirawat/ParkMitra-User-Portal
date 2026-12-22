@@ -67,7 +67,7 @@ const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onCha
                     <span className="font-mono font-semibold text-foreground">{slot.label}</span>
                     <Badge variant="secondary" className="capitalize text-xs">{slot.vehicleType}</Badge>
                     {!slot.isActive && (
-                      <Badge variant="outline" className="text-xs bg-red-500/10 text-red-600 border-red-500/20">Inactive</Badge>
+                      <Badge variant="outline" className="text-xs bg-danger-surface text-danger border-danger-border">Inactive</Badge>
                     )}
                   </div>
                   <div className="flex gap-1">

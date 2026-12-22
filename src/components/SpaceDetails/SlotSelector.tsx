@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ParkingSlot } from "@/types/spaceDetails";
@@ -24,6 +24,14 @@ const SlotSelector = ({
   errors,
   setErrors,
 }: SlotSelectorProps) => {
+  const sortedSlots = useMemo(
+    () =>
+      [...filteredVehicleSlots].sort((a, b) =>
+        a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: "base" }),
+      ),
+    [filteredVehicleSlots],
+  );
+
   if (!selectedVehicle || filteredVehicleSlots.length === 0) {
     return null;
   }
@@ -46,7 +54,7 @@ const SlotSelector = ({
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(64px,1fr))] gap-2">
-          {filteredVehicleSlots.map((slot) => {
+          {sortedSlots.map((slot) => {
             const isAvailable = availableSlots.some((a) => a.id === slot.id);
             const isSelected = selectedSlotId === slot.id;
             return (

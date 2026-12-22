@@ -90,13 +90,15 @@ describe("ParkingCard", () => {
       </MemoryRouter>,
     );
 
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("link", {
+      name: "View parking details: MG Road Covered Courtyard",
+    });
     expect(link).toHaveAttribute("href", "/space/db_space-1");
     expect(container.querySelector("a button")).toBeNull();
     expect(screen.getByText("MG Road Covered Courtyard")).toBeInTheDocument();
     expect(screen.getByText("CCTV")).toBeInTheDocument();
     expect(screen.getByLabelText("Rated 4.5 out of 5 from 12 reviews")).toBeInTheDocument();
-    expect(screen.getByText("Nearby")).toBeInTheDocument();
+    expect(screen.queryByText("Nearby")).toBeNull();
     expect(screen.getByText("Car")).toBeInTheDocument();
     expect(screen.getByText("Bike")).toBeInTheDocument();
     expect(screen.getByText("₹45")).toBeInTheDocument();
@@ -128,7 +130,8 @@ describe("ParkingCard", () => {
 
     expect(screen.getByText(longTitle)).toBeInTheDocument();
     expect(screen.getByText(longAddress)).toBeInTheDocument();
-    expect(screen.getByLabelText("Rated 0 out of 5 from 0 reviews")).toBeInTheDocument();
+    expect(screen.getByText("No reviews yet")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Rated 0 out of 5 from 0 reviews")).toBeNull();
     expect(screen.queryByText("CCTV")).toBeNull();
     expect(screen.getByText("No Image Available")).toBeInTheDocument();
 

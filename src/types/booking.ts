@@ -99,4 +99,7 @@ export interface RescheduleConfirmation {
   currentBookingPrice: number;
   baseTotalPayable: number;
   baseParkingExtensionCost: number;
+  originalDate?: string | null;
+  originalStartTime?: string | null;
+  originalEndTime?: string | null;
 }
