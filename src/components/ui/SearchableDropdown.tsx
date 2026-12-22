@@ -99,15 +99,17 @@ const SearchableDropdown = ({
       <button
         type="button"
         disabled={disabled || loading}
+        aria-haspopup="listbox"
+        aria-expanded={open && !disabled && !loading}
         onClick={() => setOpen(prev => !prev)}
         className={cn(
-          "flex h-10 w-full items-center justify-between",
-          "rounded-md border border-input",
-          "bg-background px-3 text-sm",
+          "flex h-11 w-full items-center justify-between",
+          "rounded-control border border-input",
+          "bg-card px-3 text-sm",
           "text-foreground",
-          "transition-colors",
-          "hover:bg-muted/50",
-          "focus:outline-none focus:ring-2 focus:ring-ring",
+          "transition-colors [transition-duration:140ms] ease-oxford",
+          "hover:bg-accent/50",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           "disabled:cursor-not-allowed disabled:opacity-50"
         )}
       >
@@ -123,9 +125,10 @@ const SearchableDropdown = ({
         </span>
 
         <ChevronDown
+          aria-hidden="true"
           className={cn(
             "ml-2 h-4 w-4 shrink-0 text-muted-foreground",
-            "transition-transform",
+            "transition-transform [transition-duration:170ms] ease-oxford",
             open && "rotate-180"
           )}
         />
@@ -135,15 +138,16 @@ const SearchableDropdown = ({
         <div
           className="
             absolute left-0 right-0 top-full z-50 mt-1
-            overflow-hidden rounded-md
+            overflow-hidden rounded-card
             border border-border
             bg-popover text-popover-foreground
-            shadow-lg
+            shadow-md
           "
         >
           <div className="border-b border-border p-2">
             <div className="relative">
               <Search
+                aria-hidden="true"
                 className="
                   absolute left-3 top-1/2
                   h-4 w-4 -translate-y-1/2
@@ -161,7 +165,7 @@ const SearchableDropdown = ({
             </div>
           </div>
 
-          <OptionsContainer>
+          <OptionsContainer role="listbox">
             {filteredOptions.length === 0 ? (
               <div className="px-3 py-6 text-center text-sm text-muted-foreground">
                 No results found.
@@ -174,14 +178,13 @@ const SearchableDropdown = ({
                   <button
                     key={option.id}
                     type="button"
+                    role="option"
+                    aria-selected={selected}
                     onClick={() => handleSelect(option.id)}
-                    className="
-                      flex w-full items-center justify-between
-                      rounded-sm px-3 py-2
-                      text-left text-sm
-                      hover:bg-accent
-                      hover:text-accent-foreground
-                    "
+                    className={cn(
+                      "flex w-full items-center justify-between rounded-control px-3 py-2 text-left text-sm transition-colors [transition-duration:170ms] ease-oxford hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent focus-visible:text-accent-foreground",
+                      selected && "bg-accent text-accent-foreground font-medium"
+                    )}
                   >
                     <span className="truncate">
                       {option.name}
@@ -189,6 +192,7 @@ const SearchableDropdown = ({
 
                     {selected && (
                       <Check
+                        aria-hidden="true"
                         className="
                           ml-2 h-4 w-4
                           shrink-0 text-primary

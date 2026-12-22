@@ -23,7 +23,7 @@ interface VehicleSelectorProps {
   errors: Record<string, string>;
   setErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   requireAuth: (action: () => void, intendedPath?: string) => void;
-};
+}
 
 const VehicleSelector = ({
   loadingVehicles,
@@ -41,24 +41,24 @@ const VehicleSelector = ({
 
   return (
     <div>
-      <label className="text-sm font-semibold text-foreground mb-2 block">Select Vehicle</label>
+      <label className="text-[13px] font-medium text-foreground mb-1.5 block">
+        Select Vehicle
+      </label>
 
       {loadingVehicles ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" />Loading...</div>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground min-h-[44px]">
+          <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none text-primary" aria-hidden="true" />
+          <span>Loading...</span>
+        </div>
       ) : !hasAvailableVehicle ? (
-        <div className="text-sm text-muted-foreground">
+        <div className="rounded-control border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
           <p>No available vehicles for selected time.</p>
 
           <Button
+            type="button"
             variant="link"
-            className="p-0 h-auto text-primary"
-            onClick={() =>
-              requireAuth(
-                () => navigate("/vehicles"),
-                "/vehicles"
-              )
-            }
+            className="p-0 h-auto mt-1 text-primary font-medium"
+            onClick={() => requireAuth(() => navigate("/vehicles"), "/vehicles")}
           >
             Add a vehicle →
           </Button>
@@ -69,9 +69,7 @@ const VehicleSelector = ({
           onValueChange={(vehicleId) => {
             setSelectedVehicleId(vehicleId);
 
-            const vehicle = availableVehicles.find(
-              (v) => v.id === vehicleId
-            );
+            const vehicle = availableVehicles.find((v) => v.id === vehicleId);
 
             if (vehicle && !vehicle.isBooked) {
               setSelectedVehicle(vehicle.vehicle_type as VehicleType);
@@ -86,7 +84,10 @@ const VehicleSelector = ({
           }}
         >
           <SelectTrigger
-            className={cn(errors.vehicle && "border-destructive")}
+            className={cn(
+              "min-h-[44px] h-11 bg-card border-input text-foreground",
+              errors.vehicle && "border-destructive",
+            )}
           >
             <SelectValue placeholder="Choose your vehicle" />
           </SelectTrigger>
@@ -98,8 +99,7 @@ const VehicleSelector = ({
                 value={v.id}
                 disabled={v.isBooked}
               >
-                {v.brand_model} — {v.registration_number} (
-                {v.vehicle_type})
+                {v.brand_model} — {v.registration_number} ({v.vehicle_type})
                 {v.isBooked && " 🔒 Booked"}
               </SelectItem>
             ))}
@@ -108,7 +108,7 @@ const VehicleSelector = ({
       )}
 
       {errors.vehicle && (
-        <p className="text-xs text-destructive mt-1">
+        <p role="alert" className="text-xs text-danger mt-1.5">
           {errors.vehicle}
         </p>
       )}

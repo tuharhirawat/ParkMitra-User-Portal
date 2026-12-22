@@ -34,27 +34,50 @@ const BookingDatePicker = ({
 
   return (
     <div>
-      <label className="text-sm font-semibold text-foreground mb-2 block">Date</label>
+      <label className="text-[13px] font-medium text-foreground mb-1.5 block">
+        Date
+      </label>
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !selectedDate && "text-muted-foreground", errors.date && "border-destructive")}>
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+          <Button
+            type="button"
+            variant="outline"
+            className={cn(
+              "w-full min-h-[44px] h-11 justify-start text-left font-normal bg-card border-input text-foreground tabular-nums hover:bg-accent/50",
+              !selectedDate && "text-muted-foreground",
+              errors.date && "border-destructive",
+            )}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+            </span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0">
+        <PopoverContent
+          align="start"
+          className="w-auto p-0 bg-popover border border-border rounded-card shadow-md"
+        >
           <Calendar
             mode="single"
             selected={selectedDate}
-            onSelect={(d) => { setSelectedDate(d); setSelectedSlotId(""); setErrors(prev => ({ ...prev, date: "" })); }}
+            onSelect={(d) => {
+              setSelectedDate(d);
+              setSelectedSlotId("");
+              setErrors((prev) => ({ ...prev, date: "" }));
+            }}
             disabled={(date) => date < todayInSpaceTz}
             defaultMonth={todayInSpaceTz}
-            today={todayInSpaceTz} 
+            today={todayInSpaceTz}
             initialFocus
           />
         </PopoverContent>
       </Popover>
-      {errors.date && <p className="text-xs text-destructive mt-1">{errors.date}</p>}
+      {errors.date && (
+        <p role="alert" className="text-xs text-danger mt-1.5">
+          {errors.date}
+        </p>
+      )}
     </div>
   );
 };

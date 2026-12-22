@@ -400,18 +400,20 @@ const SpaceDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin" />
+      <div className="min-h-[60vh] flex items-center justify-center bg-background" role="status" aria-label="Loading parking space">
+        <Loader2 className="w-7 h-7 animate-spin motion-reduce:animate-none text-primary" aria-hidden="true" />
       </div>
     );
   }
 
   if (!space) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="pt-24 text-center">
+      <div className="bg-background">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-20 text-center">
           <p className="text-muted-foreground text-lg">Space not found.</p>
-          <Button className="mt-4" onClick={() => navigate("/search")}>Back to Search</Button>
+          <Button className="mt-4 min-h-[44px]" onClick={() => navigate("/search")}>
+            Back to Search
+          </Button>
         </div>
       </div>
     );
@@ -437,49 +439,76 @@ const SpaceDetail = () => {
     (filteredVehicleSlots.length > 0 && !selectedSlotId);
 
   return (
-    <div className="min-h-screen bg-background">
-      <div>
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
-            <ArrowLeft className="w-4 h-4" /> Back
-          </button>
+    <div className="bg-background">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-1.5 min-h-[40px] -ml-1 px-1 mb-4 rounded-control text-sm font-medium text-muted-foreground hover:text-foreground transition-colors [transition-duration:140ms] ease-oxford focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          Back
+        </button>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-6">
+        {/* Title, approximate location privacy line & rating above 62/38 split */}
+        <header className="mb-6 min-w-0">
+          <h1 className="font-display text-[26px] sm:text-[30px] font-semibold tracking-tight text-foreground leading-[1.2] mb-2 break-words">
+            {space.title}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+              Approximate location in {space.city}
+            </span>
+            <span aria-hidden="true" className="text-border">·</span>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Star className="w-4 h-4 text-brass-readable fill-brass-decorative shrink-0" aria-hidden="true" />
+              <span className="font-semibold text-foreground">{space.rating}</span>
+              <span>({space.reviewCount} reviews)</span>
+            </span>
+          </div>
+        </header>
 
-              {/* Space Photos */}
-              {space.imageUrls.length > 0 ? (
-                <SpaceImageCarousel
-                  title={space.title}
-                  images={space.imageUrls}
-                  image={space.imageUrls[0]}
-                />
-              ) : (
-                <div className="w-full aspect-video sm:aspect-[16/8] rounded-2xl overflow-hidden">
-                  <NoImagePlaceholder />
-                </div>
-              )}
-
-              <div>
-                <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
-                  {space.title}
-                </h1>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground mb-4">
-                  <span className="flex items-center gap-1"><MapPin className="w-4 h-4" />Approximate location in {space.city}</span>
-                  <span className="flex items-center gap-1"><Star className="w-4 h-4 text-amber-500 fill-amber-500" /> {space.rating} ({space.reviewCount} reviews)</span>
-                </div>
-                {space.lat != null && space.lng != null && (
-                  <ApproximateLocationMap lat={space.lat} lng={space.lng} />
-                )}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,380px)] gap-6 items-start">
+          {/* Primary details column */}
+          <div className="space-y-6 min-w-0">
+            {/* Space Photos */}
+            {space.imageUrls.length > 0 ? (
+              <SpaceImageCarousel
+                title={space.title}
+                images={space.imageUrls}
+                image={space.imageUrls[0]}
+              />
+            ) : (
+              <div className="w-full aspect-[16/10] rounded-card overflow-hidden border border-border">
+                <NoImagePlaceholder />
               </div>
-              <div className="bg-card rounded-2xl p-4 sm:p-6 card-shadow space-y-4">
-                <h3 className="font-display font-bold text-foreground text-lg">Features & Amenities</h3>
+            )}
+
+            {/* Features & Supported Vehicles */}
+            <section className="bg-card border border-border rounded-card p-5 sm:p-6 space-y-5">
+              <div className="space-y-3">
+                <h2 className="font-display font-semibold text-foreground text-base sm:text-lg">
+                  Features & Amenities
+                </h2>
                 <div className="flex flex-wrap gap-2">
                   {space.features.map((f: string) => (
-                    <Badge key={f} variant="secondary" className="gap-1 text-sm py-1.5 px-3"><Shield className="w-3.5 h-3.5 text-primary" /> {f}</Badge>
+                    <Badge
+                      key={f}
+                      variant="secondary"
+                      className="gap-1.5 text-[13px] font-medium py-1.5 px-3"
+                    >
+                      <Shield className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                      {f}
+                    </Badge>
                   ))}
                 </div>
-                <h3 className="font-display font-bold text-foreground text-lg pt-2">Supported Vehicles</h3>
+              </div>
+
+              <div className="border-t border-border pt-5 space-y-3">
+                <h2 className="font-display font-semibold text-foreground text-base sm:text-lg">
+                  Supported Vehicles
+                </h2>
                 <div className="flex flex-wrap gap-2">
                   {space.vehicleTypes.map((v: string) => {
                     const vehicleType = v.toLowerCase() as VehicleType;
@@ -493,238 +522,235 @@ const SpaceDetail = () => {
                       <Badge
                         key={v}
                         variant="outline"
-                        className="gap-1 text-sm py-1.5 px-3"
+                        className="gap-1.5 text-[13px] font-medium py-1.5 px-3 bg-background/50"
                       >
-                        <Icon className="w-4 h-4" />
+                        <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                         {meta.label}
                       </Badge>
                     );
                   })}
                 </div>
               </div>
-              <div className="bg-card rounded-2xl p-4 sm:p-6 card-shadow space-y-4">
-                <h3 className="font-display font-bold text-foreground text-lg">Recent Reviews</h3>
-                <ReviewsList spaceId={space.id || space.id} />
-              </div>
-            </div>
+            </section>
 
-            {/* Booking sidebar */}
-            <div className="lg:col-span-1">
-              <div className="bg-card rounded-2xl p-4 sm:p-6 card-shadow lg:sticky lg:top-24 space-y-5">
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-foreground">₹{space.pricePerHour}<span className="text-base font-normal text-muted-foreground">/hr</span></div>
-                  {space.pricePerDay > 0 && <div className="text-sm text-muted-foreground">or ₹{space.pricePerDay}/day</div>}
-                </div>
+            {/* Approximate Location Map */}
+            {space.lat != null && space.lng != null && (
+              <section className="bg-card border border-border rounded-card p-5 sm:p-6 space-y-3">
+                <h2 className="font-display font-semibold text-foreground text-base sm:text-lg">
+                  Approximate Location
+                </h2>
+                <ApproximateLocationMap lat={space.lat} lng={space.lng} />
+              </section>
+            )}
 
-                {/* Date picker */}
-                <BookingDatePicker
-                  selectedDate={selectedDate}
-                  setSelectedDate={setSelectedDate}
-                  setSelectedSlotId={setSelectedSlotId}
-                  errors={errors}
-                  setErrors={setErrors}
-                  timezone={space.timezone}
-                />
-
-                {/* Vehicle selector */}
-                <VehicleSelector
-                  loadingVehicles={loadingVehicles}
-                  availableVehicles={availableVehicles}
-                  selectedVehicleId={selectedVehicleId}
-                  setSelectedVehicleId={setSelectedVehicleId}
-                  setSelectedVehicle={setSelectedVehicle}
-                  setSelectedSlotId={setSelectedSlotId}
-                  errors={errors}
-                  setErrors={setErrors}
-                  requireAuth={requireAuth}
-                />
-
-                {/* Full day toggle */}
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-semibold text-foreground">Full Day Booking</label>
-                  <Switch checked={isFullDay}
-                    onCheckedChange={(v) => {
-                      setIsFullDay(v);
-                      setSelectedSlotId("");
-                      if (!v) {
-                        setStartTime(getSafeStartTime(selectedDate));
-                      }
-                      setErrors(prev => ({ ...prev, startTime: "", duration: "" }));
-                    }}
-                  />
-                </div>
-
-                {/* Time range */}
-                {!isFullDay && !bookingClosedToday && (
-                  <div className="space-y-3">
-                    <label className="text-sm font-semibold text-foreground block">Time Range</label>
-                    {/* duration based time selection */}
-                    <div className="space-y-3">
-                      <label className="text-sm font-semibold text-foreground block">Start Time</label>
-                      <Input
-                        type="time"
-                        value={startTime}
-                        min={isTodayInTimezone(selectedDate, space.timezone) ? getCurrentDateTimeInTimezone(space.timezone).time : "00:00"}
-                        max={addMinutesToTime("00:00", LATEST_VALID_START)}
-                        onChange={(e) => {
-                          const value = e.target.value;
-
-                          if (selectedDate && isTodayInTimezone(selectedDate, space.timezone) && isPastTime(selectedDate, value, space.timezone)) {
-                            toast.error("Cannot select past time");
-                            return;
-                          }
-
-                          if (toMinutes(value) > LATEST_VALID_START) {
-                            setTimeWarningOpen(true);
-                            return;
-                          }
-
-                          setStartTime(value);
-                          setSelectedSlotId("");
-
-                          if (toMinutes(value) + duration > END_OF_DAY_MINUTES) {
-                            setDuration(MIN_DURATION);
-                          }
-                        }}
-                      />
-
-                      <label className="text-sm font-semibold text-foreground block">Duration</label>
-                      <DurationStepper
-                        minutes={duration}
-                        canDecrease={canDecrease}
-                        canIncrease={canIncrease}
-                        onDecrease={() => updateDuration(duration - STEP_DURATION)}
-                        onIncrease={() => updateDuration(duration + STEP_DURATION)}
-                        subtext={`${startTime} → ${addMinutesToTime(startTime, duration, END_OF_DAY_MINUTES)}`}
-                      />
-
-                      {/* free hand time selection */}
-                      {/* <div>
-                        <span className="text-xs text-muted-foreground">Start</span>
-                        <Input
-                          type="time"
-                          value={startTime}
-                          min={isTodayInTimezone(selectedDate, space.timezone) ? getCurrentDateTimeInTimezone(space.timezone).time : "00:00"}
-                          onFocus={() => {
-                            if (isTodayInTimezone(selectedDate, space.timezone) && isPastTime(selectedDate, startTime)) {
-                              const now = getCurrentDateTimeInTimezone(space.timezone).time;
-                              setStartTime(now);
-                              setSelectedSlotId("");
-                            }
-                          }}
-                          onChange={(e) => {
-                            const value = e.target.value;
-
-                            if (selectedDate && isTodayInTimezone(selectedDate, space.timezone) && isPastTime(selectedDate, value)) {
-                              toast.error("Cannot select past time");
-                              return;
-                            }
-
-                            setStartTime(value);
-                            setSelectedSlotId("");
-                            setErrors(prev => ({ ...prev, startTime: "" }));
-                          }}
-                        />
-                        {errors.startTime && <p className="text-xs text-destructive mt-1">{errors.startTime}</p>}
-                      </div>
-                      <div>
-                        <span className="text-xs text-muted-foreground">End</span>
-                        <Input
-                          type="time"
-                          value={endTime}
-                          min={startTime}
-                          onFocus={() => {
-                            if (endTime <= startTime) {
-                              setEndTime(startTime);
-                            }
-                          }}
-                          onChange={(e) => {
-                            const value = e.target.value;
-
-                            if (value <= startTime) {
-                              toast.error("End time must be after start time");
-                              return;
-                            }
-
-                            setEndTime(value);
-                            setSelectedSlotId("");
-                            setErrors(prev => ({ ...prev, endTime: "" }));
-                          }}
-                        />
-                        {errors.endTime && <p className="text-xs text-destructive mt-1">{errors.endTime}</p>}
-                      </div> */}
-
-                      {errors.duration && <p className="text-xs text-destructive">{errors.duration}</p>}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Duration: {effectiveHours > 0 ? `${effectiveHours.toFixed(1)} hours` : "Invalid range"}
-                    </p>
-                  </div>
-                )}
-
-                {bookingClosedToday && (
-                  <ErrorNotice message="Booking is closed for today. Please select a future date." />
-                )}
-
-                {/* Slot selector */}
-                <SlotSelector
-                  selectedVehicle={selectedVehicle}
-                  filteredVehicleSlots={filteredVehicleSlots}
-                  availableSlots={availableSlots}
-                  loadingSlots={loadingSlots}
-                  selectedSlotId={selectedSlotId}
-                  setSelectedSlotId={setSelectedSlotId}
-                  errors={errors}
-                  setErrors={setErrors}
-                />
-
-                <BookingPriceSummary
-                  hasDate={Boolean(selectedDate && !bookingClosedToday)}
-                  isFullDay={isFullDay}
-                  preview={pricePreview}
-                  isLoading={pricePreviewLoading}
-                  hasError={pricePreviewError}
-                />
-
-                <Button className="w-full rounded-xl gap-2 min-h-[44px]" size="lg"
-                  disabled={isBookingDisabled}
-                  onClick={handleBookNow}
-                >
-                  <Clock className="w-4 h-4" />
-                  {selectedVehicleBooked
-                    ? "Vehicle Already Booked"
-                    : !space.available || isSlotUnavailable
-                      ? "Unavailable"
-                      : booking
-                        ? "Processing..."
-                        : pricePreviewError
-                          ? "Price unavailable"
-                          : pricePreviewLoading
-                            ? "Calculating price..."
-                            : pricePreview
-                              ? `Pay & Book Now (₹${Number(pricePreview.totalPayable).toLocaleString("en-IN", { maximumFractionDigits: 2 })})`
-                              : "Pay & Book Now"
-                  }
-                </Button>
-              </div>
-            </div>
+            {/* Recent Reviews */}
+            <section className="bg-card border border-border rounded-card p-5 sm:p-6 space-y-4">
+              <h2 className="font-display font-semibold text-foreground text-base sm:text-lg">
+                Recent Reviews
+              </h2>
+              <ReviewsList spaceId={space.id || space.id} />
+            </section>
           </div>
 
-          <TimeWarningDialog
-            open={timeWarningOpen}
-            setTimeWarningOpen={setTimeWarningOpen}
-            lastValidTime={lastValidTime}
-            setStartTime={setStartTime}
-          />
+          {/* Booking sidebar */}
+          <aside className="min-w-0">
+            <div className="bg-card border border-border rounded-card p-5 space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto">
+              <div className="pb-4 border-b border-border flex items-baseline justify-between gap-2 flex-wrap">
+                <div className="flex items-baseline gap-1 tabular-nums">
+                  <span className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-foreground leading-none">
+                    ₹{space.pricePerHour}
+                  </span>
+                  <span className="text-sm text-muted-foreground">/hr</span>
+                </div>
+                {space.pricePerDay > 0 && (
+                  <span className="text-sm text-muted-foreground tabular-nums">
+                    or ₹{space.pricePerDay}/day
+                  </span>
+                )}
+              </div>
 
-          <AuthRequiredModal
-            open={authOpen}
-            onOpenChange={setAuthOpen}
-            redirectPath={redirectPath}
-            title="Sign in to continue"
-            description="Please sign in to add vehicles and complete your booking"
-          />
+              {/* Date picker */}
+              <BookingDatePicker
+                selectedDate={selectedDate}
+                setSelectedDate={setSelectedDate}
+                setSelectedSlotId={setSelectedSlotId}
+                errors={errors}
+                setErrors={setErrors}
+                timezone={space.timezone}
+              />
+
+              {/* Vehicle selector */}
+              <VehicleSelector
+                loadingVehicles={loadingVehicles}
+                availableVehicles={availableVehicles}
+                selectedVehicleId={selectedVehicleId}
+                setSelectedVehicleId={setSelectedVehicleId}
+                setSelectedVehicle={setSelectedVehicle}
+                setSelectedSlotId={setSelectedSlotId}
+                errors={errors}
+                setErrors={setErrors}
+                requireAuth={requireAuth}
+              />
+
+              {/* Full day toggle */}
+              <div className="flex items-center justify-between gap-3 py-1">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="full-day-booking"
+                    className="text-[13px] font-medium text-foreground block cursor-pointer"
+                  >
+                    Full Day Booking
+                  </label>
+                  {space.pricePerDay > 0 && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      ₹{space.pricePerDay}/day
+                    </span>
+                  )}
+                </div>
+                <Switch
+                  id="full-day-booking"
+                  checked={isFullDay}
+                  onCheckedChange={(v) => {
+                    setIsFullDay(v);
+                    setSelectedSlotId("");
+                    if (!v) {
+                      setStartTime(getSafeStartTime(selectedDate));
+                    }
+                    setErrors(prev => ({ ...prev, startTime: "", duration: "" }));
+                  }}
+                />
+              </div>
+
+              {/* Time range */}
+              {!isFullDay && !bookingClosedToday && (
+                <div className="space-y-3 pt-1">
+                  <div>
+                    <label
+                      htmlFor="booking-start-time"
+                      className="text-[13px] font-medium text-foreground block mb-1.5"
+                    >
+                      Start Time
+                    </label>
+                    <Input
+                      id="booking-start-time"
+                      type="time"
+                      className="min-h-[44px] h-11 bg-card border-input tabular-nums"
+                      value={startTime}
+                      min={isTodayInTimezone(selectedDate, space.timezone) ? getCurrentDateTimeInTimezone(space.timezone).time : "00:00"}
+                      max={addMinutesToTime("00:00", LATEST_VALID_START)}
+                      onChange={(e) => {
+                        const value = e.target.value;
+
+                        if (selectedDate && isTodayInTimezone(selectedDate, space.timezone) && isPastTime(selectedDate, value, space.timezone)) {
+                          toast.error("Cannot select past time");
+                          return;
+                        }
+
+                        if (toMinutes(value) > LATEST_VALID_START) {
+                          setTimeWarningOpen(true);
+                          return;
+                        }
+
+                        setStartTime(value);
+                        setSelectedSlotId("");
+
+                        if (toMinutes(value) + duration > END_OF_DAY_MINUTES) {
+                          setDuration(MIN_DURATION);
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[13px] font-medium text-foreground block mb-1.5">
+                      Duration
+                    </label>
+                    <DurationStepper
+                      minutes={duration}
+                      canDecrease={canDecrease}
+                      canIncrease={canIncrease}
+                      onDecrease={() => updateDuration(duration - STEP_DURATION)}
+                      onIncrease={() => updateDuration(duration + STEP_DURATION)}
+                      subtext={`${startTime} → ${addMinutesToTime(startTime, duration, END_OF_DAY_MINUTES)}`}
+                    />
+                    {errors.duration && (
+                      <p role="alert" className="text-xs text-danger mt-1.5">
+                        {errors.duration}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    Duration: {effectiveHours > 0 ? `${effectiveHours.toFixed(1)} hours` : "Invalid range"}
+                  </p>
+                </div>
+              )}
+
+              {bookingClosedToday && (
+                <ErrorNotice message="Booking is closed for today. Please select a future date." />
+              )}
+
+              {/* Slot selector */}
+              <SlotSelector
+                selectedVehicle={selectedVehicle}
+                filteredVehicleSlots={filteredVehicleSlots}
+                availableSlots={availableSlots}
+                loadingSlots={loadingSlots}
+                selectedSlotId={selectedSlotId}
+                setSelectedSlotId={setSelectedSlotId}
+                errors={errors}
+                setErrors={setErrors}
+              />
+
+              <BookingPriceSummary
+                hasDate={Boolean(selectedDate && !bookingClosedToday)}
+                isFullDay={isFullDay}
+                preview={pricePreview}
+                isLoading={pricePreviewLoading}
+                hasError={pricePreviewError}
+              />
+
+              <Button
+                type="button"
+                className="w-full min-h-[44px] h-11 gap-2 tabular-nums"
+                size="lg"
+                disabled={isBookingDisabled}
+                onClick={handleBookNow}
+              >
+                <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {selectedVehicleBooked
+                  ? "Vehicle Already Booked"
+                  : !space.available || isSlotUnavailable
+                    ? "Unavailable"
+                    : booking
+                      ? "Processing..."
+                      : pricePreviewError
+                        ? "Price unavailable"
+                        : pricePreviewLoading
+                          ? "Calculating price..."
+                          : pricePreview
+                            ? `Pay & Book Now (₹${Number(pricePreview.totalPayable).toLocaleString("en-IN", { maximumFractionDigits: 2 })})`
+                            : "Pay & Book Now"
+                }
+              </Button>
+            </div>
+          </aside>
         </div>
+
+        <TimeWarningDialog
+          open={timeWarningOpen}
+          setTimeWarningOpen={setTimeWarningOpen}
+          lastValidTime={lastValidTime}
+          setStartTime={setStartTime}
+        />
+
+        <AuthRequiredModal
+          open={authOpen}
+          onOpenChange={setAuthOpen}
+          redirectPath={redirectPath}
+          title="Sign in to continue"
+          description="Please sign in to add vehicles and complete your booking"
+        />
       </div>
     </div>
   );

@@ -37,9 +37,9 @@ const BookingPriceSummary = ({
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-4 w-16" />
         </div>
-        <div className="flex justify-between pt-2 border-t border-border">
+        <div className="flex justify-between pt-2.5 border-t border-border">
           <Skeleton className="h-5 w-14" />
-          <Skeleton className="h-5 w-20" />
+          <Skeleton className="h-6 w-20" />
         </div>
       </div>
     );
@@ -48,7 +48,7 @@ const BookingPriceSummary = ({
   if (hasError || !preview) {
     return (
       <div className="border-t border-border pt-4" role="alert">
-        <p className="text-sm font-medium text-destructive text-center">
+        <p className="text-sm font-medium text-danger text-center">
           Price unavailable
         </p>
       </div>
@@ -61,34 +61,38 @@ const BookingPriceSummary = ({
 
   return (
     <div className="border-t border-border pt-4 space-y-2">
-      <div className="flex justify-between text-sm">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
         <span className="text-muted-foreground">{baseLabel}</span>
-        <span className="text-foreground font-medium tabular-nums">
+        <span className="text-foreground font-medium tabular-nums text-right">
           {formatRupees(preview.basePrice)}
         </span>
       </div>
 
       {preview.serviceFee > 0 && (
-        <div className="flex justify-between text-sm">
+        <div className="flex items-baseline justify-between gap-2 text-sm">
           <span className="text-muted-foreground">Service fee</span>
-          <span className="text-foreground font-medium tabular-nums">
+          <span className="text-foreground font-medium tabular-nums text-right">
             {formatRupees(preview.serviceFee)}
           </span>
         </div>
       )}
 
       {preview.gst > 0 && (
-        <div className="flex justify-between text-sm">
+        <div className="flex items-baseline justify-between gap-2 text-sm">
           <span className="text-muted-foreground">GST</span>
-          <span className="text-foreground font-medium tabular-nums">
+          <span className="text-foreground font-medium tabular-nums text-right">
             {formatRupees(preview.gst)}
           </span>
         </div>
       )}
 
-      <div className="flex justify-between font-bold text-foreground pt-2 border-t border-border">
-        <span>Total</span>
-        <span className="tabular-nums">{formatRupees(preview.totalPayable)}</span>
+      <div className="pt-2.5 mt-1 border-t border-border">
+        <div className="flex items-baseline justify-between gap-2 rounded-control bg-accent/55 dark:bg-accent/40 px-3 py-2.5">
+          <span className="text-sm font-semibold text-foreground">Total</span>
+          <span className="text-[20px] font-semibold tracking-tight text-foreground tabular-nums leading-none text-right">
+            {formatRupees(preview.totalPayable)}
+          </span>
+        </div>
       </div>
     </div>
   );

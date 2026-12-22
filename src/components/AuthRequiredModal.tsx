@@ -20,46 +20,36 @@ const AuthRequiredModal = ({
   title = "Sign in required",
   description = "Please sign in to continue",
 }: Props) => {
-
   const navigate = useNavigate();
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} >
-      <DialogContent className="w-[92vw] max-w-[480px] rounded-2xl p-6 sm:p-7 mx-auto" >
-
-        <DialogHeader>
-          <DialogTitle className="text-lg text-center m-1">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[92vw] max-w-[460px] rounded-dialog p-6 sm:p-7 mx-auto space-y-2">
+        <DialogHeader className="text-center sm:text-center space-y-1.5">
+          <DialogTitle className="font-display text-lg sm:text-xl font-semibold text-center">
             {title}
           </DialogTitle>
         </DialogHeader>
 
-        <p className="text-sm text-muted-foreground text-center">
+        <p className="text-sm text-muted-foreground text-center leading-relaxed">
           {description}
         </p>
 
-        <div className="space-y-3">
-
+        <div className="space-y-3 pt-2">
           {hasEmailAuth() && (
-            <>
-              <Button
-                className="w-full"
-                onClick={() =>
-                  navigate(withRedirect("/login", redirectPath))
-                }
-              >
-                Continue with Email
-              </Button>
-            </>
+            <Button
+              type="button"
+              className="w-full min-h-[44px]"
+              onClick={() => navigate(withRedirect("/login", redirectPath))}
+            >
+              Continue with Email
+            </Button>
           )}
 
           {isAuthProviderEnabled("google") && (
-            <GoogleSignIn
-              redirectTo={redirectPath}
-            />
+            <GoogleSignIn redirectTo={redirectPath} />
           )}
-
         </div>
-
       </DialogContent>
     </Dialog>
   );

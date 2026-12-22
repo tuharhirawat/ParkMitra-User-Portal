@@ -25,4 +25,5 @@ dist-ssr
 *.sw?
 
 # AI Studio reference docs & implementation reports (keep local, do not commit)
+design/
 public/assets/aistudio/

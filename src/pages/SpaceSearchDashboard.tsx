@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import ParkingCard from "@/components/ParkingCard";
 import { Button } from "@/components/ui/button";
 import { MapPin, SlidersHorizontal, X } from "lucide-react";
@@ -13,7 +14,9 @@ import {
   type State,
   type City,
 } from "@/services/locationService";
+import { getErrorMessage } from "@/services/api";
 import { VehicleType, VEHICLE_TYPE_META } from "@/enums/vehicleTypeEnum";
+import { cn } from "@/lib/utils";
 
 const SpaceSearchDashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -35,48 +38,72 @@ const SpaceSearchDashboard = () => {
   const [selectedCityId, setSelectedCityId] = useState("");
   const [loadingStates, setLoadingStates] = useState(false);
   const [loadingCities, setLoadingCities] = useState(false);
+  const [statesError, setStatesError] = useState<string | null>(null);
+  const [citiesError, setCitiesError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedStateId) {
       setCities([]);
       setSelectedCityId("");
+      setCitiesError(null);
       return;
     }
 
+    let cancelled = false;
     const loadCities = async () => {
       try {
         setLoadingCities(true);
+        setCitiesError(null);
 
         const data = await getCitiesByState(selectedStateId);
-
-        setCities(data);
+        if (!cancelled) {
+          setCities(data);
+        }
       } catch (error) {
-        console.error("Failed to load cities:", error);
-        setCities([]);
+        if (!cancelled) {
+          setCities([]);
+          setCitiesError(getErrorMessage(error));
+        }
       } finally {
-        setLoadingCities(false);
+        if (!cancelled) {
+          setLoadingCities(false);
+        }
       }
     };
 
     loadCities();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedStateId]);
 
   useEffect(() => {
+    let cancelled = false;
     const loadStates = async () => {
       try {
         setLoadingStates(true);
+        setStatesError(null);
 
         const data = await getStates();
-
-        setStates(data);
+        if (!cancelled) {
+          setStates(data);
+        }
       } catch (error) {
-        console.error("Failed to load states:", error);
+        if (!cancelled) {
+          setStates([]);
+          setStatesError(getErrorMessage(error));
+        }
       } finally {
-        setLoadingStates(false);
+        if (!cancelled) {
+          setLoadingStates(false);
+        }
       }
     };
 
     loadStates();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -134,143 +161,191 @@ const SpaceSearchDashboard = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
-      <div>
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col sm:flex-row gap-3 mb-8">
-            <div className="flex-1 flex items-center gap-2 px-4 py-3 rounded-xl bg-muted border border-border">
-              <MapPin className="w-5 h-5 text-primary shrink-0" />
-              <input
-                type="text"
-                placeholder="Search by city, area, or name..."
-                value={searchInput}
-                onChange={e => {
-                  setSearchInput(e.target.value);
+    <div className="bg-background">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-6">
+        <h1 className="font-display text-[30px] sm:text-[32px] font-semibold tracking-tight text-foreground mb-5">
+          Find Parking
+        </h1>
+
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <div className="flex-1 flex items-center gap-2.5 px-3.5 min-h-[44px] h-11 rounded-control bg-card border border-input focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background transition-shadow [transition-duration:140ms]">
+            <MapPin className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+            <input
+              type="text"
+              placeholder="Search by city, area, or name..."
+              aria-label="Search by city, area, or name"
+              value={searchInput}
+              onChange={e => {
+                setSearchInput(e.target.value);
+              }}
+              className="w-full bg-transparent text-foreground placeholder:text-muted-foreground outline-none text-[15px] sm:text-sm min-w-0"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                className="min-w-[36px] min-h-[36px] -mr-1.5 flex items-center justify-center rounded-control text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors [transition-duration:140ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+                onClick={() => {
+                  setSearchInput("");
+                  setQuery("");
+                  setPage(1);
+                  prevUrlQueryRef.current = "";
+                  const nextParams = new URLSearchParams(searchParams);
+                  nextParams.delete("q");
+                  setSearchParams(nextParams, { replace: true });
                 }}
-                className="w-full bg-transparent text-foreground placeholder:text-muted-foreground outline-none text-sm"
-              />
-              {searchInput && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => {
-                    setSearchInput("");
-                    setQuery("");
-                    setPage(1);
-                    prevUrlQueryRef.current = "";
-                    const nextParams = new URLSearchParams(searchParams);
-                    nextParams.delete("q");
-                    setSearchParams(nextParams, { replace: true });
-                  }}
-                >
-                  <X className="w-4 h-4 text-muted-foreground" />
-                </button>
-              )}
-            </div>
-            <Button variant="outline" className="gap-2 rounded-xl" onClick={() => setShowFilters(!showFilters)}>
-              <SlidersHorizontal className="w-4 h-4" /> Filters
-            </Button>
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={showFilters}
+            aria-controls="search-filters-panel"
+            className={cn(
+              "min-h-[44px] h-11 px-4 gap-2 shrink-0",
+              showFilters && "bg-accent text-accent-foreground border-primary/40 hover:bg-accent",
+            )}
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            Filters
+          </Button>
+        </div>
 
+        <AnimatePresence initial={false}>
           {showFilters && (
-            <div className="space-y-4 mb-6">
+            <motion.div
+              id="search-filters-panel"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="bg-card border border-border rounded-card p-4 sm:p-5 space-y-4 mb-6">
+                {/* State + City */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-medium text-foreground mb-1.5 block">
+                      State
+                    </span>
 
-              {/* State + City */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-semibold text-foreground mb-2 block">
-                    State
-                  </label>
-
-                  <SearchableDropdown
-                    value={selectedStateId}
-                    options={states}
-                    placeholder="Select state"
-                    searchPlaceholder="Search state..."
-                    disabled={loadingStates}
-                    onChange={(stateId) => {
-                      setSelectedStateId(stateId);
-                      setSelectedCityId("");
-                      setPage(1);
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-sm font-semibold text-foreground mb-2 block">
-                    City
-                  </label>
-
-                  <SearchableDropdown
-                    value={selectedCityId}
-                    options={cities}
-                    placeholder={
-                      !selectedStateId
-                        ? "Select state first"
-                        : "Select city"
-                    }
-                    searchPlaceholder="Search city..."
-                    disabled={!selectedStateId || loadingCities}
-                    onChange={(cityId) => {
-                      setSelectedCityId(cityId);
-                      setPage(1);
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Vehicle Type */}
-              <div>
-                <label className="text-sm font-semibold text-foreground mb-2 block">
-                  Vehicle Type
-                </label>
-
-                {Object.values(VehicleType).map((type) => {
-                  const { label, icon: Icon } = VEHICLE_TYPE_META[type];
-
-                  return (
-                    <Button
-                      key={type}
-                      type="button"
-                      variant={selectedVehicle === type ? "default" : "outline"}
-                      className="gap-2"
-                      onClick={() => {
-                        setSelectedVehicle(selectedVehicle === type ? null : type);
+                    <SearchableDropdown
+                      value={selectedStateId}
+                      options={states}
+                      placeholder="Select state"
+                      searchPlaceholder="Search state..."
+                      disabled={loadingStates}
+                      onChange={(stateId) => {
+                        setSelectedStateId(stateId);
+                        setSelectedCityId("");
                         setPage(1);
                       }}
-                    >
-                      <Icon className="w-4 h-4" />
-                      {label}
-                    </Button>
-                  );
-                })}
+                    />
+                    {statesError && (
+                      <p role="alert" className="mt-1.5 text-xs text-danger">
+                        {statesError}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-medium text-foreground mb-1.5 block">
+                      City
+                    </span>
+
+                    <SearchableDropdown
+                      value={selectedCityId}
+                      options={cities}
+                      placeholder={
+                        !selectedStateId
+                          ? "Select state first"
+                          : "Select city"
+                      }
+                      searchPlaceholder="Search city..."
+                      disabled={!selectedStateId || loadingCities}
+                      onChange={(cityId) => {
+                        setSelectedCityId(cityId);
+                        setPage(1);
+                      }}
+                    />
+                    {citiesError && (
+                      <p role="alert" className="mt-1.5 text-xs text-danger">
+                        {citiesError}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Vehicle Type */}
+                <div>
+                  <span className="text-[13px] font-medium text-foreground mb-1.5 block">
+                    Vehicle Type
+                  </span>
+
+                  <div className="flex flex-wrap gap-2">
+                    {Object.values(VehicleType).map((type) => {
+                      const { label, icon: Icon } = VEHICLE_TYPE_META[type];
+                      const isSelected = selectedVehicle === type;
+
+                      return (
+                        <Button
+                          key={type}
+                          type="button"
+                          variant="outline"
+                          aria-pressed={isSelected}
+                          className={cn(
+                            "gap-2 min-h-[44px] sm:min-h-[40px] px-4",
+                            isSelected &&
+                              "bg-accent text-accent-foreground border-primary/40 hover:bg-accent",
+                          )}
+                          onClick={() => {
+                            setSelectedVehicle(selectedVehicle === type ? null : type);
+                            setPage(1);
+                          }}
+                        >
+                          <Icon className="w-4 h-4" aria-hidden="true" />
+                          {label}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
+            </motion.div>
           )}
+        </AnimatePresence>
 
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-display text-2xl font-bold text-foreground">
-              {isLoading
-                ? "Loading..."
-                : `${data?.totalCount ?? 0} Parking Space${(data?.totalCount ?? 0) !== 1 ? "s" : ""} Found`}
-            </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <h2 className="font-display text-lg sm:text-xl font-semibold text-foreground tabular-nums">
+            {isLoading
+              ? "Loading..."
+              : `${data?.totalCount ?? 0} Parking Space${(data?.totalCount ?? 0) !== 1 ? "s" : ""} Found`}
+          </h2>
+        </div>
+
+        {isError ? (
+          <div
+            role="alert"
+            className="rounded-card border border-danger-border bg-danger-surface text-danger py-12 px-6 text-center"
+          >
+            <p className="text-base font-medium">
+              Failed to load parking spaces.
+            </p>
           </div>
-
-          {isError ? (
-            <div className="text-center py-20">
-              <p className="text-muted-foreground text-lg">
-                Failed to load parking spaces.
-              </p>
-            </div>
-          ) : isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <ParkingCardSkeleton key={index} />
-              ))}
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        ) : isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <ParkingCardSkeleton key={index} />
+            ))}
+          </div>
+        ) : (
+          <>
+            {spaces.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
                 {spaces.map(s => (
                   <ParkingCard
                     key={s.id}
@@ -279,16 +354,16 @@ const SpaceSearchDashboard = () => {
                   />
                 ))}
               </div>
+            ) : (
+              <div className="rounded-card border border-border bg-card py-14 px-6 text-center">
+                <p className="text-muted-foreground text-base">
+                  No parking spaces available.
+                </p>
+              </div>
+            )}
 
-              {spaces.length === 0 && (
-                <div className="text-center py-20">
-                  <p className="text-muted-foreground text-lg">
-                    No parking spaces available.
-                  </p>
-                </div>
-              )}
-
-              {data && (
+            {data && (
+              <div className="mt-8">
                 <Pagination
                   currentPage={page}
                   totalPages={data.totalPages}
@@ -300,10 +375,10 @@ const SpaceSearchDashboard = () => {
                     });
                   }}
                 />
-              )}
-            </>
-          )}
-        </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

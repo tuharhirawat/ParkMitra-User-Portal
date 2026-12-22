@@ -3,136 +3,132 @@ import { format } from "date-fns";
 import { useReviews } from "@/hooks/useReviews";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+type ReviewItem = {
+  id: string;
+  full_name?: string | null;
+  rating: number;
+  created_at: string;
+  updated_at: string;
+  review_text?: string | null;
+};
+
+const ReviewRow = ({ review: r }: { review: ReviewItem }) => (
+  <article className="py-4 first:pt-0 last:pb-0 space-y-2.5">
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
+        <div
+          aria-hidden="true"
+          className="w-8 h-8 rounded-full bg-accent text-accent-foreground flex items-center justify-center font-semibold text-xs shrink-0"
+        >
+          {r?.full_name?.charAt(0) || "U"}
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground truncate">
+            {r?.full_name || "Anonymous User"}
+          </p>
+          <div
+            className="flex items-center gap-0.5 mt-0.5"
+            aria-label={`Rated ${r.rating} out of 5`}
+          >
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Star
+                key={i}
+                aria-hidden="true"
+                className={`w-3.5 h-3.5 ${
+                  i <= r.rating
+                    ? "text-brass-readable fill-brass-decorative"
+                    : "text-muted-foreground/25"
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+      <span className="text-xs text-muted-foreground tabular-nums shrink-0 pt-0.5">
+        {format(new Date(r.created_at), "MMM d, yyyy")}
+        {r.updated_at !== r.created_at && (
+          <span className="ml-2 text-[11px]">Edited</span>
+        )}
+      </span>
+    </div>
+    {r.review_text?.trim() && (
+      <p className="text-sm text-foreground leading-relaxed pl-11 break-words">
+        {r.review_text}
+      </p>
+    )}
+  </article>
+);
 
 const ReviewsList = ({ spaceId }: { spaceId: string }) => {
   const [openAllReviews, setOpenAllReviews] = useState(false);
-  const { reviews, loading } = useReviews(spaceId);                       // always on — preview
+  const { reviews, loading } = useReviews(spaceId);
   const {
     reviews: allReviews,
     loading: loadingAll,
     hasMore,
     loadMore,
-  } = useReviews(spaceId, 10, openAllReviews);                            // only fetches once dialog opens
+  } = useReviews(spaceId, 10, openAllReviews);
 
   if (loading && reviews.length === 0) {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      <div className="flex justify-center py-8" role="status" aria-label="Loading reviews">
+        <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none text-primary" aria-hidden="true" />
       </div>
     );
   }
 
   if (reviews.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-8 text-center bg-muted/30 rounded-2xl border border-dashed">
-        <MessageSquare className="w-8 h-8 text-muted-foreground/40 mb-2" />
-        <p className="text-sm text-muted-foreground">No reviews yet for this space.</p>
-        <p className="text-xs text-muted-foreground/60 mt-1">Be the first to share your experience!</p>
+      <div className="flex flex-col items-center justify-center py-8 px-4 text-center bg-muted/40 rounded-card border border-dashed border-border">
+        <MessageSquare className="w-7 h-7 text-muted-foreground/50 stroke-[1.5] mb-2" aria-hidden="true" />
+        <p className="text-sm font-medium text-foreground">No reviews yet for this space.</p>
+        <p className="text-xs text-muted-foreground mt-1">
+          Be the first to share your experience!
+        </p>
       </div>
     );
   }
 
   return (
     <>
-      <div className="space-y-6">
-        <div className="grid gap-4">
+      <div className="space-y-4">
+        <div className="divide-y divide-border">
           {reviews.map((r) => (
-            <div key={r.id} className="bg-muted/40 rounded-2xl p-5 space-y-3 transition-colors hover:bg-muted/60">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
-                    {r?.full_name?.charAt(0) || "U"}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {r?.full_name || "Anonymous User"}
-                    </p>
-                    <div className="flex gap-0.5">
-                      {[1, 2, 3, 4, 5].map((i) => (
-                        <Star
-                          key={i}
-                          className={`w-3 h-3 ${i <= r.rating ? "text-yellow-500 fill-yellow-500" : "text-muted-foreground/20"
-                            }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <span className="text-xs text-muted-foreground font-medium">
-                  {format(new Date(r.created_at), "MMM d, yyyy")}
-                  {r.updated_at !== r.created_at && (
-                    <span className="ml-2 text-[10px]">
-                      Edited
-                    </span>
-                  )}
-                </span>
-              </div>
-              {r.review_text?.trim() && (
-                <p className="text-sm text-foreground leading-relaxed pl-11">
-                  {r.review_text}
-                </p>
-              )}
-            </div>
+            <ReviewRow key={r.id} review={r} />
           ))}
         </div>
 
-        <div className="flex justify-center pt-2">
+        <div className="flex justify-start pt-2 border-t border-border">
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={() => setOpenAllReviews(true)}
-            className="rounded-full px-6"
+            className="min-h-[40px] sm:min-h-[36px] px-4"
           >
             View All Reviews
           </Button>
         </div>
       </div>
-      <Dialog
-        open={openAllReviews}
-        onOpenChange={setOpenAllReviews}
-      >
-        <DialogContent className="w-[95vw] sm:max-w-2xl lg:max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl p-6 space-y-5">
+
+      <Dialog open={openAllReviews} onOpenChange={setOpenAllReviews}>
+        <DialogContent className="w-[95vw] sm:max-w-2xl lg:max-w-3xl max-h-[85vh] overflow-y-auto rounded-dialog p-5 sm:p-6 space-y-4">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">All Reviews</DialogTitle>
+            <DialogTitle className="font-display text-lg sm:text-xl font-semibold">
+              All Reviews
+            </DialogTitle>
           </DialogHeader>
 
-          <div className="grid gap-4">
+          <div className="divide-y divide-border">
             {allReviews.map((r) => (
-              <div key={r.id} className="bg-muted/40 rounded-2xl p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
-                      {r?.full_name?.charAt(0) || "U"}
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">
-                        {r?.full_name || "Anonymous User"}
-                      </p>
-                      <div className="flex gap-0.5">
-                        {[1, 2, 3, 4, 5].map((i) => (
-                          <Star
-                            key={i}
-                            className={`w-3 h-3 ${i <= r.rating ? "text-yellow-500 fill-yellow-500" : "text-muted-foreground/20"
-                              }`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="text-xs text-muted-foreground font-medium">
-                    {format(new Date(r.created_at), "MMM d, yyyy")}
-                    {r.updated_at !== r.created_at && (
-                      <span className="ml-2 text-[10px]">Edited</span>
-                    )}
-                  </span>
-                </div>
-                {r.review_text?.trim() && (
-                  <p className="text-sm text-foreground leading-relaxed pl-11">
-                    {r.review_text}
-                  </p>
-                )}
-              </div>
+              <ReviewRow key={r.id} review={r} />
             ))}
 
             {allReviews.length === 0 && !loadingAll && (
@@ -144,12 +140,17 @@ const ReviewsList = ({ spaceId }: { spaceId: string }) => {
 
           {hasMore && (
             <Button
+              type="button"
               variant="outline"
-              className="w-full"
+              className="w-full min-h-[44px]"
               onClick={loadMore}
               disabled={loadingAll}
             >
-              {loadingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : "Load More"}
+              {loadingAll ? (
+                <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                "Load More"
+              )}
             </Button>
           )}
         </DialogContent>

@@ -54,7 +54,7 @@ const Pagination = ({
   const pages = getPages();
 
   return (
-    <div className="flex flex-col items-center justify-center gap-2 pt-4">
+    <div className="flex flex-col items-center justify-center gap-2 pt-2">
       {showRange && (
         <p className="text-sm text-muted-foreground tabular-nums">
           Showing {startItem}-{endItem} of {totalCount}
@@ -83,6 +83,7 @@ const Pagination = ({
                 return (
                   <span
                     key={`ellipsis-${index}`}
+                    aria-hidden="true"
                     className="flex min-h-[44px] min-w-[32px] items-center justify-center text-sm text-muted-foreground"
                   >
                     ...
