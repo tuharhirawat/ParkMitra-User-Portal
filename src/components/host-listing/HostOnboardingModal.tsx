@@ -102,7 +102,7 @@ const HostOnboardingModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-1rem)] max-w-lg rounded-2xl p-4 sm:p-6">
+      <DialogContent className="w-[calc(100%-1rem)] max-w-lg rounded-dialog border border-border bg-card p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="text-xl font-display">
             {step === "terms"
@@ -120,23 +120,23 @@ const HostOnboardingModal = ({
           <>
             <ScrollArea className="max-h-[60vh] pr-3 sm:pr-4">
               <div className="space-y-4 sm:space-y-5">
-                <div className="bg-primary/5 rounded-xl p-4 space-y-2.5">
-                  <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <div className="bg-secondary/50 border border-border rounded-card p-4 space-y-2">
+                  <h3 className="font-display font-semibold text-foreground flex items-center gap-2">
                     <IndianRupee className="w-4 h-4 text-primary" aria-hidden="true" />
                     Earning Opportunity
                   </h3>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     List your unused parking space and earn money whenever someone books it.
                     Set your own prices and availability. Many hosts earn ₹5,000–₹20,000/month.
                   </p>
                 </div>
 
-                <div className="bg-primary/5 rounded-xl p-4 space-y-2.5">
-                  <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <div className="bg-secondary/50 border border-border rounded-card p-4 space-y-2">
+                  <h3 className="font-display font-semibold text-foreground flex items-center gap-2">
                     <Shield className="w-4 h-4 text-primary" aria-hidden="true" />
                     Host Responsibilities
                   </h3>
-                  <ul className="text-sm text-muted-foreground space-y-1.5 list-disc list-inside">
+                  <ul className="text-sm text-muted-foreground space-y-1.5 list-disc list-inside leading-relaxed">
                     <li>Keep your parking space accessible during booked times</li>
                     <li>Maintain cleanliness and safety of the space</li>
                     <li>Accurately represent your space in listings (photos, features)</li>
@@ -145,34 +145,34 @@ const HostOnboardingModal = ({
                   </ul>
                 </div>
 
-                <div className="bg-primary/5 rounded-xl p-4 space-y-2.5">
-                  <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <div className="bg-secondary/50 border border-border rounded-card p-4 space-y-2">
+                  <h3 className="font-display font-semibold text-foreground flex items-center gap-2">
                     <Scale className="w-4 h-4 text-primary" aria-hidden="true" />
                     Legal &amp; Commission
                   </h3>
-                  <ul className="text-sm text-muted-foreground space-y-1.5 list-disc list-inside">
+                  <ul className="text-sm text-muted-foreground space-y-1.5 list-disc list-inside leading-relaxed">
                     <li>You must have legal right to rent the parking space</li>
                     <li>You are responsible for local regulations and permits</li>
                     <li>
-                      Park Mitra charges a <strong>20% platform commission</strong> on each booking
+                      Park Mitra charges a <strong className="text-foreground">20% platform commission</strong> on each booking
                     </li>
                     <li>Payouts are processed after booking completion</li>
                   </ul>
                 </div>
 
-                <div className="bg-primary/5 rounded-xl p-4 space-y-2.5">
-                  <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <div className="bg-secondary/50 border border-border rounded-card p-4 space-y-2">
+                  <h3 className="font-display font-semibold text-foreground flex items-center gap-2">
                     <Users className="w-4 h-4 text-primary" aria-hidden="true" />
                     How It Works
                   </h3>
-                  <ol className="text-sm text-muted-foreground space-y-2 list-decimal list-inside">
+                  <ol className="text-sm text-muted-foreground space-y-1.5 list-decimal list-inside leading-relaxed">
                     <li>Accept terms and add your payout details</li>
                     <li>
                       Create your parking space listing with photos, pricing and slot details
                     </li>
                     <li>
                       Your listing will initially be submitted for{" "}
-                      <span className="font-medium text-amber-600 dark:text-amber-400">
+                      <span className="font-medium text-warning">
                         review
                       </span>
                       .
@@ -192,8 +192,8 @@ const HostOnboardingModal = ({
                   </ol>
                 </div>
 
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-                  <p className="text-sm text-amber-900 dark:text-amber-200">
+                <div className="rounded-control border border-warning-border bg-warning-surface p-4">
+                  <p className="text-sm text-foreground leading-relaxed">
                     Listings do not go live immediately. Every parking space is reviewed for safety, accuracy and platform compliance before approval.
                   </p>
                 </div>
@@ -239,9 +239,9 @@ const HostOnboardingModal = ({
           <ScrollArea className="max-h-[75vh] pr-2">
             {payoutSaved ? (
               <div className="space-y-4 py-2">
-                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 flex items-start gap-3">
+                <div className="bg-success-surface border border-success-border rounded-control p-4 flex items-start gap-3">
                   <CheckCircle2
-                    className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
+                    className="w-5 h-5 text-success shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div className="text-sm">

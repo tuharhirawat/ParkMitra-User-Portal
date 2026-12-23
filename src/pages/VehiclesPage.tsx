@@ -21,6 +21,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -140,95 +141,158 @@ const VehiclesPage = () => {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-background">
-        <div className="pt-24 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+        <div className="pt-24 flex justify-center" role="status" aria-label="Loading vehicles">
+          <Loader2 className="w-7 h-7 animate-spin motion-reduce:animate-none text-primary" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div>
-        <div className="container mx-auto px-4 max-w-2xl">
-          <div className="flex items-center justify-between mb-8">
-            <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">My Vehicles</h1>
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="gap-2"><Plus className="w-4 h-4" /> Add Vehicle</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader><DialogTitle>Add a Vehicle</DialogTitle></DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onAdd)} className="space-y-4">
-                    <FormField control={form.control} name="vehicleType" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Vehicle Type</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="Car">Car</SelectItem>
-                            <SelectItem value="Bike">Bike</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="brandModel" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Brand / Model</FormLabel>
-                        <FormControl><Input placeholder="e.g., Honda City, KTM Duke" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="registrationNumber" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Registration Number</FormLabel>
-                        <FormControl><Input placeholder="e.g., MH 12 AB 1234" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <Button type="submit" className="w-full" disabled={adding}>
-                      {adding ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Adding...</> : "Add Vehicle"}
-                    </Button>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
+    <div className="min-h-screen bg-background py-6 sm:py-10">
+      <div className="mx-auto max-w-[760px] px-4 sm:px-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+              My Vehicles
+            </h1>
+            <p className="mt-1 text-sm sm:text-[15px] text-muted-foreground">
+              Save cars and bikes for faster parking bookings.
+            </p>
           </div>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="gap-2 min-h-[44px] sm:min-h-[40px] rounded-control w-full sm:w-auto">
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Add Vehicle
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="w-[calc(100%-1rem)] max-w-md rounded-dialog border border-border bg-card p-5 sm:p-6">
+              <DialogHeader>
+                <DialogTitle className="font-display text-lg font-semibold text-foreground">
+                  Add a Vehicle
+                </DialogTitle>
+                <DialogDescription className="text-sm text-muted-foreground">
+                  Enter your vehicle type, model, and registration number.
+                </DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onAdd)} className="space-y-4">
+                  <FormField control={form.control} name="vehicleType" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Vehicle Type</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger className="min-h-[44px] sm:min-h-[40px] rounded-control">
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Car">Car</SelectItem>
+                          <SelectItem value="Bike">Bike</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="brandModel" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Brand / Model</FormLabel>
+                      <FormControl>
+                        <Input
+                          className="min-h-[44px] sm:min-h-[40px] rounded-control text-base sm:text-sm"
+                          placeholder="e.g., Honda City, KTM Duke"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="registrationNumber" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Registration Number</FormLabel>
+                      <FormControl>
+                        <Input
+                          className="min-h-[44px] sm:min-h-[40px] rounded-control text-base sm:text-sm font-mono uppercase"
+                          placeholder="e.g., MH 12 AB 1234"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <Button type="submit" className="w-full min-h-[44px] sm:min-h-[40px] rounded-control" disabled={adding}>
+                    {adding ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" /> Adding...</> : "Add Vehicle"}
+                  </Button>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
 
-          {vehicles.length === 0 ? (
-            <div className="text-center py-16">
-              <Car className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground text-lg mb-2">No vehicles added yet</p>
-              <p className="text-muted-foreground text-sm">Add your vehicles to use them while booking parking.</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
+        {vehicles.length === 0 ? (
+          <Card className="rounded-card border-border bg-card">
+            <CardContent className="text-center py-14 px-6">
+              <div className="mx-auto w-12 h-12 rounded-media bg-accent flex items-center justify-center mb-4">
+                <Car className="w-6 h-6 text-primary" aria-hidden="true" />
+              </div>
+              <p className="font-display text-lg font-semibold text-foreground mb-1">
+                No vehicles added yet
+              </p>
+              <p className="text-muted-foreground text-sm">
+                Add your vehicles to use them while booking parking.
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="rounded-card border-border bg-card overflow-hidden">
+            <ul className="divide-y divide-border">
               {vehicles.map((v) => (
-                <Card key={v.id}>
-                  <CardContent className="flex items-center justify-between py-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                        {v.vehicleType === "Bike" ? <Bike className="w-5 h-5 text-primary" /> : <Car className="w-5 h-5 text-primary" />}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-foreground">{v.brandModel}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <Badge variant="secondary" className="text-xs capitalize">{v.vehicleType}</Badge>
-                          <span className="text-sm text-muted-foreground font-mono">{formatRegistration(v.registrationNumber)}</span>
-                        </div>
+                <li
+                  key={v.id}
+                  className="flex items-center justify-between gap-4 px-4 sm:px-5 py-4"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-media bg-accent border border-border/60 flex items-center justify-center shrink-0">
+                      {v.vehicleType === "Bike" ? (
+                        <Bike className="w-5 h-5 text-primary" aria-hidden="true" />
+                      ) : (
+                        <Car className="w-5 h-5 text-primary" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-base font-semibold text-foreground truncate">
+                        {v.brandModel}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                        <Badge variant="outline" className="text-[11px] capitalize rounded-status bg-neutral-surface text-neutral border-neutral-border">
+                          {v.vehicleType}
+                        </Badge>
+                        <span className="text-sm text-muted-foreground font-mono tabular-nums">
+                          {formatRegistration(v.registrationNumber)}
+                        </span>
                       </div>
                     </div>
-                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => onDelete(v.id)} disabled={deleting === v.id}>
-                      {deleting === v.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                    </Button>
-                  </CardContent>
-                </Card>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${v.brandModel}`}
+                    className="h-11 w-11 shrink-0 rounded-control text-danger hover:bg-danger-surface hover:text-danger"
+                    onClick={() => onDelete(v.id)}
+                    disabled={deleting === v.id}
+                  >
+                    {deleting === v.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </Button>
+                </li>
               ))}
-            </div>
-          )}
-        </div>
+            </ul>
+          </Card>
+        )}
       </div>
     </div>
   );

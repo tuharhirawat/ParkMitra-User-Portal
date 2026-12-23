@@ -562,4 +562,48 @@ describe("B06: Host Dashboard components & states", () => {
     expect(screen.getByText("Payout details")).toBeInTheDocument();
     expect(screen.getByText("SET-ACCT-1")).toBeInTheDocument();
   });
+
+  it("PM-QA-13: prevents vertical scrollbar overhang on global and individual space tab strips", async () => {
+    apiGetMock.mockResolvedValue({
+      data: {
+        spaces: { items: [sampleSpace], totalPages: 1 },
+        totalSpaces: 1,
+        totalBookings: 14,
+        totalEarnings: 12500,
+        averageRating: 4.5,
+      },
+    });
+    useHostPayoutSummaryMock.mockReturnValue({ isLoading: false, isError: false, data: undefined, refetch: vi.fn() });
+    useHostPayoutAccountMock.mockReturnValue({ isLoading: false, isError: false, data: undefined, refetch: vi.fn() });
+    useHostSettlementsMock.mockReturnValue({ isLoading: false, isError: false, data: undefined, refetch: vi.fn() });
+    useHostSettlementItemsMock.mockReturnValue({ isLoading: false, isError: false, data: undefined, refetch: vi.fn() });
+    useSaveHostPayoutAccountMock.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <TooltipProvider>
+          <HostDashboard />
+        </TooltipProvider>
+      </MemoryRouter>,
+    );
+
+    const globalTabList = await screen.findByRole("tablist");
+    expect(globalTabList.className).toContain("overflow-x-auto");
+    expect(globalTabList.className).toContain("overflow-y-hidden");
+    expect(globalTabList.innerHTML).not.toContain("bottom-[-1px]");
+    expect(globalTabList.innerHTML).toContain("focus-visible:ring-inset");
+    unmount();
+
+    apiGetMock.mockResolvedValue({ data: [] });
+    render(
+      <TooltipProvider>
+        <HostDashboardSpaceOverview space={sampleSpace} onBack={vi.fn()} onChanged={vi.fn()} />
+      </TooltipProvider>,
+    );
+    const spaceTabList = await screen.findByRole("tablist");
+    expect(spaceTabList.className).toContain("overflow-x-auto");
+    expect(spaceTabList.className).toContain("overflow-y-hidden");
+    expect(spaceTabList.innerHTML).not.toContain("bottom-[-1px]");
+    expect(spaceTabList.innerHTML).toContain("focus-visible:ring-inset");
+  });
 });

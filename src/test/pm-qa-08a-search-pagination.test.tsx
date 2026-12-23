@@ -252,4 +252,66 @@ describe("PM-QA-08A: Search URL & same-route pagination synchronization", () => 
       vi.useRealTimers();
     }
   });
+
+  it("PM-QA-08B: reconciles out-of-range page (e.g. page=3 of 2) to last valid page via replace and preserves filters", async () => {
+    vi.mocked(parkingHooks.useParkingSpaces).mockImplementation(({ page, search, cityId, vehicleType }) => {
+      const items = page === 2 ? page2Items : page === 1 ? page1Items : [];
+      return {
+        data: { items, totalCount: 15, page, pageSize: 10, totalPages: 2 },
+        isLoading: false,
+        isError: false,
+        // echo unused params for realism
+        _meta: { search, cityId, vehicleType },
+      } as unknown as ReturnType<typeof parkingHooks.useParkingSpaces>;
+    });
+
+    render(
+      <TestHarness initialEntries={["/search?q=Beach&state=st-1&city=ct-1&vehicle=car&page=3"]} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("current-url")).toHaveTextContent(
+        "/search?q=Beach&state=st-1&city=ct-1&vehicle=car&page=2",
+      );
+    });
+    expect(screen.getByText("Page Two Lot 1")).toBeInTheDocument();
+    expect(screen.queryByText("No parking spaces available.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it("PM-QA-08B: reconciles huge safe integer page=9999999 down to page 1 when only 1 page exists", async () => {
+    vi.mocked(parkingHooks.useParkingSpaces).mockImplementation(({ page }) => ({
+      data: {
+        items: page === 1 ? page1Items.slice(0, 4) : [],
+        totalCount: 4,
+        page,
+        pageSize: 10,
+        totalPages: 1,
+      },
+      isLoading: false,
+      isError: false,
+    }) as unknown as ReturnType<typeof parkingHooks.useParkingSpaces>);
+
+    render(<TestHarness initialEntries={["/search?page=9999999"]} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("current-url")).toHaveTextContent(/^\/search$/);
+    });
+    expect(screen.getByText("Page One Lot 1")).toBeInTheDocument();
+    expect(screen.queryByText("No parking spaces available.")).toBeNull();
+  });
+
+  it("PM-QA-08B: preserves genuine zero-result dataset without redirect loop", async () => {
+    vi.mocked(parkingHooks.useParkingSpaces).mockReturnValue({
+      data: { items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof parkingHooks.useParkingSpaces>);
+
+    render(<TestHarness initialEntries={["/search?q=NoMatchCity"]} />);
+
+    expect(screen.getByText("0 Parking Spaces Found")).toBeInTheDocument();
+    expect(screen.getByText("No parking spaces available.")).toBeInTheDocument();
+    expect(screen.getByTestId("current-url")).toHaveTextContent("/search?q=NoMatchCity");
+  });
 });

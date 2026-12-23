@@ -147,25 +147,25 @@ const Contact = () => {
 
   return (
     <main className="min-h-[calc(100vh-72px)] bg-background">
-      <section className="px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-        <div className="mx-auto w-full max-w-6xl">
-          <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-10 lg:gap-16">
+      <section className="px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <div className="mx-auto w-full max-w-[1120px]">
+          <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2 md:gap-10 lg:gap-14">
             <div className="min-w-0">
               <div className="max-w-xl">
-                <div className="mb-5 inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-primary">
                   {page.badge}
-                </div>
+                </p>
 
-                <h1 className="max-w-lg text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                <h1 className="font-display max-w-lg text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-[34px]">
                   {page.title}
                 </h1>
 
-                <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+                <p className="mt-4 max-w-xl text-[15px] leading-[1.7] text-muted-foreground sm:text-base">
                   {page.description}
                 </p>
 
-                <div className="mt-6 rounded-2xl border border-border bg-card/40 px-5 py-4">
-                  <p className="text-sm leading-6 text-muted-foreground sm:text-base">
+                <div className="mt-6 rounded-control border border-border bg-card px-4 py-3.5">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
                     {page.notice}
                   </p>
                 </div>
@@ -296,32 +296,32 @@ const Contact = () => {
             </div> */}
 
             <div className="min-w-0">
-              <div className="w-full rounded-3xl border border-border bg-card/50 p-5 shadow-sm backdrop-blur-sm sm:p-7 lg:p-8">
-                <div className="mb-6">
-                  <h2 className="text-xl font-semibold text-foreground sm:text-2xl">
+              <div className="w-full rounded-card border border-border bg-card p-5 sm:p-7">
+                <div className="mb-5">
+                  <h2 className="font-display text-xl font-semibold text-foreground sm:text-[22px]">
                     {support.headline}
                   </h2>
 
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                     {support.description}
                   </p>
                 </div>
 
-                <div className="space-y-3">
+                <div className="divide-y divide-border border-y border-border">
                   <a
                     href={`mailto:${support.email}`}
-                    className="group flex min-w-0 items-center gap-4 rounded-2xl border border-border bg-background p-4 transition-colors hover:border-primary/30 hover:bg-primary/5"
+                    className="group flex min-w-0 items-center gap-4 py-4 transition-colors hover:bg-secondary/40 px-2 -mx-2 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
-                      <Mail className="h-5 w-5 text-primary" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-media border border-border bg-accent">
+                      <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         {support.emailHeadline}
                       </p>
 
-                      <p className="mt-0.5 truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary sm:text-base">
+                      <p className="mt-0.5 break-all text-sm font-semibold text-foreground transition-colors group-hover:text-primary sm:text-[15px]">
                         {support.email}
                       </p>
                     </div>
@@ -330,47 +330,47 @@ const Contact = () => {
                   {support.mobileNumber && (
                     <a
                       href={`tel:${support.mobileNumber}`}
-                      className="group flex min-w-0 items-center gap-4 rounded-2xl border border-border bg-background p-4 transition-colors hover:border-primary/30 hover:bg-primary/5"
+                      className="group flex min-w-0 items-center gap-4 py-4 transition-colors hover:bg-secondary/40 px-2 -mx-2 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
-                        <Phone className="h-5 w-5 text-primary" />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-media border border-border bg-accent">
+                        <Phone className="h-4 w-4 text-primary" aria-hidden="true" />
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                           {support.mobileHeadline}
                         </p>
 
-                        <p className="mt-0.5 text-sm font-semibold text-foreground transition-colors group-hover:text-primary sm:text-base">
+                        <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground transition-colors group-hover:text-primary sm:text-[15px]">
                           {support.mobileNumber}
                         </p>
                       </div>
                     </a>
                   )}
 
-                  <div className="flex min-w-0 items-center gap-4 rounded-2xl border border-border bg-background p-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
-                      <Clock className="h-5 w-5 text-primary" />
+                  <div className="flex min-w-0 items-center gap-4 py-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-media border border-border bg-accent">
+                      <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Business Hours
                       </p>
 
-                      <p className="mt-0.5 text-sm font-semibold text-foreground sm:text-base">
+                      <p className="mt-0.5 text-sm font-semibold text-foreground sm:text-[15px]">
                         {support.businessHours?.days || "Monday - Saturday"}
                       </p>
 
-                      <p className="mt-0.5 text-sm text-muted-foreground">
+                      <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
                         {support.businessHours?.hours || "9:00 AM - 6:00 PM"}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-6 border-t border-border pt-5">
-                  <p className="text-center text-xs leading-5 text-muted-foreground sm:text-sm">
+                <div className="mt-5">
+                  <p className="text-center text-xs leading-relaxed text-muted-foreground sm:text-sm">
                     {support.aim}
                   </p>
                 </div>

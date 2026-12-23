@@ -357,20 +357,44 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
   };
 
   return (
-    <div className="bg-background">
-      <div>
-        <div className="container mx-auto px-4 max-w-2xl">
-          <div className="text-center mb-10">
-            <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">List Your Parking Space</h1>
-            <p className="text-muted-foreground">Turn your unused space into income. It takes less than 5 minutes.</p>
-          </div>
+    <div className="bg-background py-6 sm:py-10">
+      <div className="mx-auto max-w-[920px] px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+            {editSpace ? "Reapply Parking Space" : "List Your Parking Space"}
+          </h1>
+          <p className="mt-1.5 text-sm sm:text-[15px] text-muted-foreground">
+            Turn your unused space into income. It takes less than 5 minutes.
+          </p>
+        </div>
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="bg-card rounded-2xl p-6 md:p-8 card-shadow space-y-6">
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="bg-card border border-border rounded-card p-5 sm:p-8 space-y-8"
+          >
+            {/* Section 1: Basic Details & Location */}
+            <section className="space-y-5">
+              <div>
+                <h2 className="font-display text-lg sm:text-[20px] font-semibold text-foreground flex items-center gap-2">
+                  <MapPin className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+                  Location &amp; Title
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Give drivers a clear name and pin the exact entrance on the map.
+                </p>
+              </div>
+
               <FormField control={form.control} name="title" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> Space Title</FormLabel>
-                  <FormControl><Input placeholder="e.g., Covered Garage near MG Road" {...field} /></FormControl>
+                  <FormLabel>Space Title</FormLabel>
+                  <FormControl>
+                    <Input
+                      className="min-h-[44px] sm:min-h-[40px] rounded-control"
+                      placeholder="e.g., Covered Garage near MG Road"
+                      {...field}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -384,6 +408,7 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
 
                     <FormControl>
                       <Input
+                        className="min-h-[44px] sm:min-h-[40px] rounded-control cursor-pointer"
                         placeholder="Click to select location"
                         value={location.address || field.value}
                         readOnly
@@ -402,9 +427,9 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
                     <FormLabel>State</FormLabel>
 
                     {editSpace ? (
-                      <Input value={editSpace.stateName} readOnly disabled />
+                      <Input className="min-h-[44px] sm:min-h-[40px] rounded-control" value={editSpace.stateName} readOnly disabled />
                     ) : loadingStates ? (
-                      <Skeleton className="h-10 w-full rounded-xl" />
+                      <Skeleton className="h-[44px] sm:h-[40px] w-full rounded-control skeleton-shimmer" />
                     ) : (
                       <SearchableDropdown
                         value={selectedStateId}
@@ -427,9 +452,9 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
                         <FormLabel>City</FormLabel>
 
                         {editSpace ? (
-                          <Input value={editSpace.cityName} readOnly disabled />
+                          <Input className="min-h-[44px] sm:min-h-[40px] rounded-control" value={editSpace.cityName} readOnly disabled />
                         ) : loadingCities ? (
-                          <Skeleton className="h-10 w-full rounded-xl" />
+                          <Skeleton className="h-[44px] sm:h-[40px] w-full rounded-control skeleton-shimmer" />
                         ) : (
                           <FormControl>
                             <SearchableDropdown
@@ -449,9 +474,9 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
                 </div>
 
                 {editSpace && (
-                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-muted-foreground">
+                  <div className="rounded-control border border-warning-border bg-warning-surface p-3.5 text-sm text-foreground">
                     <p>
-                      <span className="font-medium text-foreground">
+                      <span className="font-semibold text-warning">
                         State and city cannot be changed when reapplying for a space.
                       </span>{" "}
                       If these details are incorrect, please contact the support team to have
@@ -460,19 +485,48 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
                   </div>
                 )}
               </div>
+            </section>
+
+            {/* Section 2: Rates & Capacity */}
+            <section className="border-t border-border pt-7 space-y-5">
+              <div>
+                <h2 className="font-display text-lg sm:text-[20px] font-semibold text-foreground flex items-center gap-2">
+                  <IndianRupee className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+                  Rates &amp; Capacity
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Set hourly and optional daily rates along with available car and bike slots.
+                </p>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField control={form.control} name="pricePerHour" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="flex items-center gap-2"><IndianRupee className="w-4 h-4 text-primary" /> Price per Hour</FormLabel>
-                    <FormControl><Input type="number" min="0" placeholder="₹40" {...field} /></FormControl>
+                    <FormLabel>Price per Hour (₹)</FormLabel>
+                    <FormControl>
+                      <Input
+                        className="min-h-[44px] sm:min-h-[40px] rounded-control tabular-nums"
+                        type="number"
+                        min="0"
+                        placeholder="40"
+                        {...field}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="pricePerDay" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Price per Day</FormLabel>
-                    <FormControl><Input type="number" min="0" placeholder="₹300" {...field} /></FormControl>
+                    <FormLabel>Price per Day (₹)</FormLabel>
+                    <FormControl>
+                      <Input
+                        className="min-h-[44px] sm:min-h-[40px] rounded-control tabular-nums"
+                        type="number"
+                        min="0"
+                        placeholder="300"
+                        {...field}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -481,106 +535,190 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField control={form.control} name="carSlots" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="flex items-center gap-2"><Car className="w-4 h-4 text-primary" /> Car Slots</FormLabel>
-                    <FormControl><Input type="number" min="0" max="100" placeholder="5" {...field} /></FormControl>
+                    <FormLabel className="flex items-center gap-2">
+                      <Car className="w-4 h-4 text-primary" aria-hidden="true" />
+                      Car Slots
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        className="min-h-[44px] sm:min-h-[40px] rounded-control tabular-nums"
+                        type="number"
+                        min="0"
+                        max="100"
+                        placeholder="5"
+                        {...field}
+                      />
+                    </FormControl>
                     <p className="text-xs text-muted-foreground">Slots labeled C-1, C-2, etc.</p>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="bikeSlots" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="flex items-center gap-2"><Bike className="w-4 h-4 text-primary" /> Bike Slots</FormLabel>
-                    <FormControl><Input type="number" min="0" max="100" placeholder="5" {...field} /></FormControl>
+                    <FormLabel className="flex items-center gap-2">
+                      <Bike className="w-4 h-4 text-primary" aria-hidden="true" />
+                      Bike Slots
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        className="min-h-[44px] sm:min-h-[40px] rounded-control tabular-nums"
+                        type="number"
+                        min="0"
+                        max="100"
+                        placeholder="5"
+                        {...field}
+                      />
+                    </FormControl>
                     <p className="text-xs text-muted-foreground">Slots labeled B-1, B-2, etc.</p>
                     <FormMessage />
                   </FormItem>
                 )} />
               </div>
+            </section>
 
-              {/* Image Upload */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2"><ImagePlus className="w-4 h-4 text-primary" /> Photos (up to 5)</label>
-                <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleImageSelect} />
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                  {imagePreviews.map((src, i) => (
-                    <div key={i} className="relative aspect-square rounded-xl overflow-hidden border border-border group">
-                      <img src={src} alt="" className="w-full h-full object-cover" />
-                      <button type="button" onClick={() => removeImage(i)}
-                        className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                  {images.length < 5 && (
-                    <button type="button" onClick={() => fileInputRef.current?.click()}
-                      className="aspect-square rounded-xl border-2 border-dashed border-border hover:border-primary/50 flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-primary transition-colors">
-                      <ImagePlus className="w-6 h-6" />
-                      <span className="text-[10px]">Add</span>
-                    </button>
-                  )}
-                </div>
+            {/* Section 3: Photos */}
+            <section className="border-t border-border pt-7 space-y-4">
+              <div>
+                <h2 className="font-display text-lg sm:text-[20px] font-semibold text-foreground flex items-center gap-2">
+                  <ImagePlus className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+                  Photos (up to 5)
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Add clear photos of the entrance, parking bay, and lighting. Each image must be under 5 MB.
+                </p>
               </div>
 
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                aria-label="Upload parking space photos"
+                onChange={handleImageSelect}
+              />
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {imagePreviews.map((src, i) => (
+                  <div
+                    key={i}
+                    className="relative aspect-[4/3] rounded-media overflow-hidden border border-border bg-muted group"
+                  >
+                    <img src={src} alt={`Space photo ${i + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeImage(i)}
+                      aria-label={`Remove photo ${i + 1}`}
+                      className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-card/95 border border-danger-border text-danger shadow-sm transition-opacity sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <X className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+                {images.length < 5 && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="aspect-[4/3] rounded-media border-2 border-dashed border-input bg-secondary/40 hover:border-primary hover:bg-accent/50 flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <ImagePlus className="w-6 h-6" aria-hidden="true" />
+                    <span className="text-xs font-medium">Add photo</span>
+                  </button>
+                )}
+              </div>
+            </section>
+
+            {/* Section 4: Amenities */}
+            <section className="border-t border-border pt-7 space-y-4">
               <FormField
                 control={form.control}
                 name="features"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-primary" />
-                      Features & Amenities
-                    </FormLabel>
+                  <FormItem className="space-y-4">
+                    <div>
+                      <h2 className="font-display text-lg sm:text-[20px] font-semibold text-foreground flex items-center gap-2">
+                        <Shield className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+                        Features &amp; Amenities
+                      </h2>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Select at least one amenity available at this location.
+                      </p>
+                    </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      {featureOptions.map((feature) => (
-                        <label
-                          key={feature}
-                          className="flex items-center gap-2 text-sm cursor-pointer"
-                        >
-                          <Checkbox
-                            checked={field.value.includes(feature)}
-                            onCheckedChange={(checked) => {
-                              const currentFeatures = field.value;
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                      {featureOptions.map((feature) => {
+                        const checked = field.value.includes(feature);
+                        return (
+                          <label
+                            key={feature}
+                            className={`flex items-center gap-3 min-h-[44px] px-3.5 rounded-control border text-sm cursor-pointer transition-colors ${
+                              checked
+                                ? "border-primary bg-accent text-foreground font-medium"
+                                : "border-border bg-background/50 text-foreground hover:bg-secondary/60"
+                            }`}
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={(isChecked) => {
+                                const currentFeatures = field.value;
 
-                              if (checked) {
-                                field.onChange([
-                                  ...currentFeatures,
-                                  feature,
-                                ]);
-                              } else {
-                                field.onChange(
-                                  currentFeatures.filter(
-                                    (item) => item !== feature
-                                  )
-                                );
-                              }
-                            }}
-                          />
+                                if (isChecked) {
+                                  field.onChange([
+                                    ...currentFeatures,
+                                    feature,
+                                  ]);
+                                } else {
+                                  field.onChange(
+                                    currentFeatures.filter(
+                                      (item) => item !== feature
+                                    )
+                                  );
+                                }
+                              }}
+                            />
 
-                          {feature}
-                        </label>
-                      ))}
+                            {feature}
+                          </label>
+                        );
+                      })}
                     </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </section>
 
+            {/* Section 5: Description & Rules */}
+            <section className="border-t border-border pt-7 space-y-4">
               <FormField control={form.control} name="description" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> Description & Rules</FormLabel>
+                <FormItem className="space-y-3">
+                  <div>
+                    <h2 className="font-display text-lg sm:text-[20px] font-semibold text-foreground flex items-center gap-2">
+                      <Clock className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+                      Description &amp; Rules
+                    </h2>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Share access instructions, hours, or house rules for drivers.
+                    </p>
+                  </div>
                   <FormControl>
-                    <Textarea placeholder="Describe your space, availability times, and any rules..." rows={4} {...field} />
+                    <Textarea
+                      className="rounded-control min-h-[120px]"
+                      placeholder="Describe your space, availability times, and any rules..."
+                      rows={4}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
+            </section>
 
-              <Button type="submit" size="lg" className="w-full rounded-xl" disabled={submitting}>
+            <div className="border-t border-border pt-6">
+              <Button type="submit" size="lg" className="w-full min-h-[46px] rounded-control" disabled={submitting}>
                 {submitting
                   ? (
                     <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
                       Saving...
                     </>
                   )
@@ -589,9 +727,9 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
                     : "Publish Listing"
                 }
               </Button>
-            </form>
-          </Form>
-        </div>
+            </div>
+          </form>
+        </Form>
       </div>
 
       <LocationPickerDialog
@@ -608,7 +746,7 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
         onLoadingChange={setIsFetchingLocation}
         onSelect={setPendingLocation}
         onConfirm={confirmMapLocation}
-        contentClassName="w-[calc(100%-1rem)] max-w-xl rounded-xl border border-border/50 p-5"
+        contentClassName="w-[calc(100%-1rem)] max-w-xl rounded-dialog border border-border bg-card p-5"
       />
     </div>
   );

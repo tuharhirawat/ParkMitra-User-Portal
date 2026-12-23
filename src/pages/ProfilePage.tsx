@@ -214,21 +214,33 @@ const ProfilePage = () => {
   if (authLoading || loadingProfile) {
     return (
       <div className="min-h-screen bg-background">
-        <div className="pt-24 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+        <div className="pt-24 flex justify-center" role="status" aria-label="Loading profile">
+          <Loader2 className="w-7 h-7 animate-spin motion-reduce:animate-none text-primary" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div>
-        <div className="container mx-auto px-4 max-w-2xl space-y-6">
-          <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">My Profile</h1>
+    <div className="min-h-screen bg-background py-6 sm:py-10">
+      <div className="mx-auto max-w-[760px] px-4 sm:px-6 space-y-6">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+            My Profile
+          </h1>
+          <p className="mt-1 text-sm sm:text-[15px] text-muted-foreground">
+            Manage your personal details, email address, and account password.
+          </p>
+        </div>
 
+        <Card className="rounded-card border-border bg-card overflow-hidden divide-y divide-border">
           {/* Profile Info */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg"><User className="w-5 h-5 text-primary" /> Personal Information</CardTitle>
+          <section aria-labelledby="profile-info-heading">
+            <CardHeader className="pb-4">
+              <CardTitle id="profile-info-heading" className="font-display text-lg font-semibold text-foreground flex items-center gap-2">
+                <User className="w-4 h-4 text-primary" aria-hidden="true" />
+                Personal Information
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <Form {...profileForm}>
@@ -236,29 +248,44 @@ const ProfilePage = () => {
                   <FormField control={profileForm.control} name="full_name" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Full Name</FormLabel>
-                      <FormControl><Input {...field} /></FormControl>
+                      <FormControl>
+                        <Input className="min-h-[44px] sm:min-h-[40px] rounded-control text-base sm:text-sm" {...field} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={profileForm.control} name="mobile_number" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2"><Phone className="w-4 h-4" /> Mobile Number</FormLabel>
-                      <FormControl><Input type="tel" placeholder="+91 9876543210" {...field} /></FormControl>
+                      <FormLabel className="flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                        Mobile Number
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="tel"
+                          className="min-h-[44px] sm:min-h-[40px] rounded-control text-base sm:text-sm tabular-nums"
+                          placeholder="+91 9876543210"
+                          {...field}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
-                  <Button type="submit" disabled={savingProfile}>
-                    {savingProfile ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...</> : "Save Changes"}
+                  <Button type="submit" disabled={savingProfile} className="min-h-[44px] sm:min-h-[40px] rounded-control">
+                    {savingProfile ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" /> Saving...</> : "Save Changes"}
                   </Button>
                 </form>
               </Form>
             </CardContent>
-          </Card>
+          </section>
 
           {/* Email */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg"><Mail className="w-5 h-5 text-primary" /> Email Address</CardTitle>
+          <section aria-labelledby="profile-email-heading">
+            <CardHeader className="pb-4">
+              <CardTitle id="profile-email-heading" className="font-display text-lg font-semibold text-foreground flex items-center gap-2">
+                <Mail className="w-4 h-4 text-primary" aria-hidden="true" />
+                Email Address
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <Form {...emailForm}>
@@ -269,36 +296,37 @@ const ProfilePage = () => {
                       <FormControl>
                         <Input
                           type="email"
+                          className="min-h-[44px] sm:min-h-[40px] rounded-control text-base sm:text-sm"
                           {...field}
                           disabled={!user?.canChangeEmail}
                         />
                       </FormControl>
                       <FormMessage />
                       {user?.canChangeEmail ? (
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground leading-relaxed">
                           Changing email requires verification via the new address.
                         </p>
                       ) : (
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground leading-relaxed">
                           This account is linked with Google sign-in.
                           Email changes are not supported.
                         </p>
                       )}
                     </FormItem>
                   )} />
-                  <Button type="submit" disabled={savingEmail || !user?.canChangeEmail}>
-                    {savingEmail ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Updating...</> : "Update Email"}
+                  <Button type="submit" disabled={savingEmail || !user?.canChangeEmail} className="min-h-[44px] sm:min-h-[40px] rounded-control">
+                    {savingEmail ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" /> Updating...</> : "Update Email"}
                   </Button>
                 </form>
               </Form>
             </CardContent>
-          </Card>
+          </section>
 
           {/* Password */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Lock className="w-5 h-5 text-primary" />{" "}
+          <section aria-labelledby="profile-password-heading">
+            <CardHeader className="pb-4">
+              <CardTitle id="profile-password-heading" className="font-display text-lg font-semibold text-foreground flex items-center gap-2">
+                <Lock className="w-4 h-4 text-primary" aria-hidden="true" />{" "}
                 {hasEmailProvider ? "Change Password" : "Set Password"}
               </CardTitle>
               {!hasEmailProvider && (
@@ -333,19 +361,20 @@ const ProfilePage = () => {
                                 type={showCurrentPassword ? "text" : "password"}
                                 autoComplete="current-password"
                                 placeholder="••••••••"
+                                className="min-h-[44px] sm:min-h-[40px] pr-12 rounded-control text-base sm:text-sm"
                                 {...field}
                               />
                             </FormControl>
                             <button
                               type="button"
                               aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                              className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-control text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                             >
                               {showCurrentPassword ? (
-                                <EyeOff className="h-4 w-4" />
+                                <EyeOff className="h-4 w-4" aria-hidden="true" />
                               ) : (
-                                <Eye className="h-4 w-4" />
+                                <Eye className="h-4 w-4" aria-hidden="true" />
                               )}
                             </button>
                           </div>
@@ -364,16 +393,17 @@ const ProfilePage = () => {
                             type={showPassword ? "text" : "password"}
                             autoComplete="new-password"
                             placeholder="••••••••"
+                            className="min-h-[44px] sm:min-h-[40px] pr-12 rounded-control text-base sm:text-sm"
                             {...field}
                           />
                         </FormControl>
                         <button
                           type="button"
                           aria-label={showPassword ? "Hide new password" : "Show new password"}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-control text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           onClick={() => setShowPassword(!showPassword)}
                         >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                         </button>
                       </div>
                       <FormMessage />
@@ -387,16 +417,17 @@ const ProfilePage = () => {
                           type={showPassword ? "text" : "password"}
                           autoComplete="new-password"
                           placeholder="••••••••"
+                          className="min-h-[44px] sm:min-h-[40px] rounded-control text-base sm:text-sm"
                           {...field}
                         />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
-                  <Button type="submit" disabled={savingPassword} className="min-h-[44px]">
+                  <Button type="submit" disabled={savingPassword} className="min-h-[44px] sm:min-h-[40px] rounded-control">
                     {savingPassword ? (
                       <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Updating...
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" /> Updating...
                       </>
                     ) : hasEmailProvider ? (
                       "Change Password"
@@ -407,8 +438,8 @@ const ProfilePage = () => {
                 </form>
               </Form>
             </CardContent>
-          </Card>
-        </div>
+          </section>
+        </Card>
       </div>
     </div>
   );

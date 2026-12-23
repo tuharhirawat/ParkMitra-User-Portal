@@ -131,14 +131,18 @@ const SignupPage = () => {
   const confirmAge = form.watch("confirmAge");
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-12 h-12 rounded-xl hero-gradient flex items-center justify-center mb-4">
-            <Car className="w-6 h-6 text-primary-foreground" />
+    <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-10">
+      <Card className="w-full max-w-[460px] rounded-card border-border bg-card">
+        <CardHeader className="text-center pb-5">
+          <div className="mx-auto w-11 h-11 rounded-media bg-primary flex items-center justify-center mb-3.5">
+            <Car className="w-5 h-5 text-primary-foreground" aria-hidden="true" />
           </div>
-          <CardTitle className="font-display text-2xl">Create Account</CardTitle>
-          <CardDescription>Join Park Mitra and start parking smarter</CardDescription>
+          <CardTitle className="font-display text-[26px] font-semibold tracking-tight text-foreground">
+            Create Account
+          </CardTitle>
+          <CardDescription className="text-sm text-muted-foreground">
+            Join Park Mitra and start parking smarter
+          </CardDescription>
         </CardHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -149,21 +153,41 @@ const SignupPage = () => {
                   <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Full Name</FormLabel>
-                      <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
+                      <FormControl>
+                        <Input
+                          placeholder="John Doe"
+                          className="min-h-[44px] rounded-control text-base sm:text-sm"
+                          {...field}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="email" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Email</FormLabel>
-                      <FormControl><Input type="email" placeholder="you@example.com" {...field} /></FormControl>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="you@example.com"
+                          className="min-h-[44px] rounded-control text-base sm:text-sm"
+                          {...field}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="mobile" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Mobile Number</FormLabel>
-                      <FormControl><Input type="tel" placeholder="+91 9876543210" {...field} /></FormControl>
+                      <FormControl>
+                        <Input
+                          type="tel"
+                          placeholder="+91 9876543210"
+                          className="min-h-[44px] rounded-control text-base sm:text-sm tabular-nums"
+                          {...field}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -172,9 +196,19 @@ const SignupPage = () => {
                       <FormLabel>Password</FormLabel>
                       <FormControl>
                         <div className="relative">
-                          <Input type={showPassword ? "text" : "password"} placeholder="••••••••" {...field} />
-                          <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setShowPassword(!showPassword)}>
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          <Input
+                            type={showPassword ? "text" : "password"}
+                            placeholder="••••••••"
+                            className="min-h-[44px] pr-12 rounded-control text-base sm:text-sm"
+                            {...field}
+                          />
+                          <button
+                            type="button"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-control text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={() => setShowPassword(!showPassword)}
+                          >
+                            {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                           </button>
                         </div>
                       </FormControl>
@@ -184,17 +218,24 @@ const SignupPage = () => {
                   <FormField control={form.control} name="confirmPassword" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Confirm Password</FormLabel>
-                      <FormControl><Input type={showPassword ? "text" : "password"} placeholder="••••••••" {...field} /></FormControl>
+                      <FormControl>
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          placeholder="••••••••"
+                          className="min-h-[44px] rounded-control text-base sm:text-sm"
+                          {...field}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="confirmAge" render={({ field }) => (
-                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 pt-1">
                       <FormControl>
-                        <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                        <Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-0.5" />
                       </FormControl>
-                      <div className="space-y-1 leading-none">
-                        <FormLabel className="text-sm font-normal">I confirm that I am 18 years or older</FormLabel>
+                      <div className="space-y-1 leading-snug">
+                        <FormLabel className="text-sm font-normal cursor-pointer">I confirm that I am 18 years or older</FormLabel>
                         <FormMessage />
                       </div>
                     </FormItem>
@@ -202,17 +243,17 @@ const SignupPage = () => {
                   <FormField control={form.control} name="acceptTerms" render={({ field }) => (
                     <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                       <FormControl>
-                        <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                        <Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-0.5" />
                       </FormControl>
-                      <div className="space-y-1 leading-none">
-                        <FormLabel className="text-sm font-normal">
+                      <div className="space-y-1 leading-snug">
+                        <FormLabel className="text-sm font-normal cursor-pointer">
                           I accept the{" "}
                           <Dialog>
                             <DialogTrigger asChild>
                               <button type="button" className="text-primary hover:underline font-medium">Terms & Conditions, Privacy Policy</button>
                             </DialogTrigger>
-                            <DialogContent className="max-w-lg max-h-[80vh]">
-                              <DialogHeader><DialogTitle>Terms, Privacy & User Agreement</DialogTitle></DialogHeader>
+                            <DialogContent className="w-[calc(100%-1rem)] max-w-lg max-h-[80vh] rounded-dialog border border-border bg-card">
+                              <DialogHeader><DialogTitle className="font-display">Terms, Privacy &amp; User Agreement</DialogTitle></DialogHeader>
                               <ScrollArea className="max-h-[60vh] pr-4"><TermsContent /></ScrollArea>
                             </DialogContent>
                           </Dialog>
@@ -227,7 +268,7 @@ const SignupPage = () => {
             <CardFooter className="flex flex-col gap-4">
 
               {hasEmailAuth() && (
-                <Button type="submit" className="w-full" disabled={loading || !confirmAge}>
+                <Button type="submit" className="w-full min-h-[44px] rounded-control" disabled={loading || !confirmAge}>
                   {loading ? "Creating account..." : "Sign Up"}
                 </Button>
               )}
@@ -235,13 +276,13 @@ const SignupPage = () => {
               {isAuthProviderEnabled("google") && (
                 <>
                   {hasEmailAuth() && (
-                    <div className="relative w-full py-2">
+                    <div className="relative w-full py-1">
                       <div className="absolute inset-0 flex items-center">
                         <Separator className="w-full" />
                       </div>
 
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-background px-2 text-muted-foreground">
+                      <div className="relative flex justify-center text-xs uppercase tracking-wide">
+                        <span className="bg-card px-2.5 text-muted-foreground">
                           Or continue with
                         </span>
                       </div>

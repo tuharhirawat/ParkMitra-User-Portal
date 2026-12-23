@@ -20,34 +20,37 @@ const TermsAndPrivacyContent = ({
   updatedAt,
 }: TermsAndPrivacyContentProps) => {
   return (
-    <section className="w-full bg-background">
-      <div className="mx-auto max-w-6xl px-4">
+    <section className="w-full bg-background py-8 sm:py-12">
+      <div className="mx-auto max-w-[760px] px-4 sm:px-6">
 
         {/* Hero */}
         <div className="mb-8">
           {badge && (
-            <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary mb-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-2.5">
               {badge}
-            </div>
+            </p>
           )}
 
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground leading-tight mb-5">
+          <h1 className="font-display text-3xl sm:text-[34px] font-semibold tracking-tight text-foreground leading-tight mb-4">
             {title}
           </h1>
 
-          <p className="text-lg md:text-xl text-muted-foreground leading-8">
+          <p className="text-[15px] sm:text-base text-muted-foreground leading-[1.7] break-words">
             {description}
           </p>
         </div>
 
         {/* Content Card */}
-        <div className="rounded-3xl border border-border bg-card/40 backdrop-blur-md shadow-sm p-6 sm:p-8 md:p-10">
-          <div className="space-y-12">
+        <div className="rounded-card border border-border bg-card p-5 sm:p-8">
+          <div className="space-y-8 divide-y divide-border">
             {sections.map((section, index) => (
-              <section key={section.title} className="space-y-5">
+              <section
+                key={section.title}
+                className={index === 0 ? "space-y-3.5" : "pt-8 space-y-3.5"}
+              >
 
                 {/* Section Heading */}
-                <h2 className="text-2xl md:text-3xl font-semibold text-foreground">
+                <h2 className="font-display text-xl sm:text-[22px] font-semibold text-foreground leading-snug">
                   {index + 1}. {section.title}
                 </h2>
 
@@ -55,27 +58,30 @@ const TermsAndPrivacyContent = ({
                 {section.paragraphs?.map((paragraph, paragraphIndex) => (
                   <div
                     key={paragraph}
-                    className="flex gap-4 text-base md:text-lg text-muted-foreground leading-8"
+                    className="flex gap-3 text-[15px] sm:text-base text-muted-foreground leading-[1.7]"
                   >
-                    <span className="min-w-[42px] font-medium text-primary">
+                    <span className="min-w-[36px] shrink-0 font-medium tabular-nums text-primary">
                       {index + 1}.{paragraphIndex + 1}
                     </span>
 
-                    <p>{paragraph}</p>
+                    <p className="break-words min-w-0">{paragraph}</p>
                   </div>
                 ))}
 
                 {/* Bullets */}
                 {section.bullets && (
-                  <ul className="space-y-4 pt-1">
+                  <ul className="space-y-2.5 pt-1">
                     {section.bullets.map((bullet) => (
                       <li
                         key={bullet}
-                        className="flex items-start gap-4 text-base md:text-lg text-muted-foreground leading-8"
+                        className="flex items-start gap-3 text-[15px] sm:text-base text-muted-foreground leading-[1.7]"
                       >
-                        <div className="mt-3 h-2.5 w-2.5 rounded-full bg-primary shrink-0" />
+                        <span
+                          className="mt-2.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0"
+                          aria-hidden="true"
+                        />
 
-                        <span>{bullet}</span>
+                        <span className="break-words min-w-0">{bullet}</span>
                       </li>
                     ))}
                   </ul>
@@ -87,7 +93,7 @@ const TermsAndPrivacyContent = ({
 
         {/* Footer */}
         {updatedAt && (
-          <div className="pt-8 text-center text-sm text-muted-foreground">
+          <div className="pt-6 text-center text-xs sm:text-sm text-muted-foreground">
             Last updated: {updatedAt}
           </div>
         )}

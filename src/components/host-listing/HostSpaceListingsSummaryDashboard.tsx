@@ -128,25 +128,37 @@ const HostSpaceListingsSummaryDashboard = ({
   };
 
   const renderHome = () => (
-    <div className="grid md:grid-cols-2 gap-6">
-      {STATUS_CARDS.map(({ status, ...card }) => (
-        <HostSpacesCountSummaryCard
-          key={status}
-          {...card}
-          count={summary[status]}
-          onClick={() => handleStatusClick(status)}
-        />
-      ))}
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+          Your Space Listings
+        </h1>
+        <p className="mt-1 text-sm sm:text-[15px] text-muted-foreground">
+          Review pending, approved, or rejected listings, or submit a new parking space.
+        </p>
+      </div>
 
-      <HostSpacesCountSummaryCard
-        title="Apply New Space"
-        description="Create another listing"
-        icon={PlusCircle}
-        onClick={() => {
-          setEditingSpace(null);
-          setView("new-space");
-        }}
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {STATUS_CARDS.map(({ status, ...card }) => (
+          <HostSpacesCountSummaryCard
+            key={status}
+            {...card}
+            count={summary[status]}
+            onClick={() => handleStatusClick(status)}
+          />
+        ))}
+
+        <HostSpacesCountSummaryCard
+          title="Apply New Space"
+          description="Create another listing"
+          icon={PlusCircle}
+          isAction
+          onClick={() => {
+            setEditingSpace(null);
+            setView("new-space");
+          }}
+        />
+      </div>
     </div>
   );
 
@@ -158,10 +170,10 @@ const HostSpaceListingsSummaryDashboard = ({
     if (view === "home" || view === "new-space") return null;
 
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         {spaces.length === 0 && (
-          <Card>
-            <CardContent className="h-[180px] flex items-center justify-center text-muted-foreground">
+          <Card className="rounded-card border-border bg-card">
+            <CardContent className="h-[180px] flex items-center justify-center text-sm text-muted-foreground">
               No spaces found
             </CardContent>
           </Card>
@@ -186,28 +198,36 @@ const HostSpaceListingsSummaryDashboard = ({
     );
   };
 
+  const viewLabel =
+    view === "new-space"
+      ? editingSpace
+        ? "Reapply"
+        : "New Space"
+      : view.charAt(0).toUpperCase() + view.slice(1);
+
   return (
-    <div className="container mx-auto px-4 min-h-[70vh]">
-      <div className="flex items-center gap-2 mb-10 text-sm">
+    <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10 min-h-[70vh]">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 mb-6 sm:mb-8 text-sm">
         <button
+          type="button"
           onClick={() => setView("home")}
-          className="text-primary hover:underline"
+          className="font-medium text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Spaces
         </button>
 
         {view !== "home" && (
           <>
-            <span>{">"}</span>
+            <span className="text-muted-foreground" aria-hidden="true">
+              /
+            </span>
 
-            <span className="font-medium text-foreground">
-              {view === "new-space" && editingSpace
-                ? "reapply"
-                : view}
+            <span className="font-medium text-foreground" aria-current="page">
+              {viewLabel}
             </span>
           </>
         )}
-      </div>
+      </nav>
 
       {/* Content */}
       {view === "home" ? (

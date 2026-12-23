@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import MapWithSearch from "@/components/MapWithSearch";
 
 interface LocationPickerDialogProps {
@@ -21,19 +22,24 @@ const LocationPickerDialog = ({
   onLoadingChange,
   onSelect,
   onConfirm,
-  contentClassName,
+  contentClassName = "w-[calc(100%-1rem)] max-w-xl rounded-dialog border border-border bg-card p-5",
 }: LocationPickerDialogProps) => {
   const mapRef = useRef<any>(null);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={contentClassName}>
-        <DialogTitle className="text-white text-lg font-semibold">
-          Select Location
-        </DialogTitle>
+        <div>
+          <DialogTitle className="font-display text-lg font-semibold text-foreground">
+            Select Location
+          </DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground mt-1">
+            Search for an address, drag the marker, or use your current location.
+          </DialogDescription>
+        </div>
 
         <div className="space-y-2">
-          <div className="h-[340px] overflow-hidden rounded-xl border border-border/50">
+          <div className="h-[340px] overflow-hidden rounded-media border border-border">
             <MapWithSearch
               ref={mapRef}
               onLoadingChange={onLoadingChange}
@@ -43,26 +49,27 @@ const LocationPickerDialog = ({
           </div>
         </div>
 
-        <div className="flex gap-3 pt-2">
-          <button
+        <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+          <Button
             type="button"
+            variant="outline"
             disabled={isFetchingLocation}
             onClick={() => mapRef.current?.useCurrentLocation()}
-            className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition"
+            className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-control"
           >
             {isFetchingLocation
               ? "Fetching location..."
               : "Use Current Location"}
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
             disabled={!pendingLocation}
             onClick={onConfirm}
-            className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition"
+            className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-control"
           >
             Confirm Location
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

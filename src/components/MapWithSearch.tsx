@@ -273,7 +273,7 @@ const MapWithSearch = forwardRef<MapWithSearchHandle, MapWithSearchProps>(
         googleMapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}
         libraries={libraries}
       >
-        <div className="flex h-full flex-col gap-4">
+        <div className="flex h-full flex-col gap-3">
           {/* SEARCH */}
           <div className="relative">
             <input
@@ -281,34 +281,36 @@ const MapWithSearch = forwardRef<MapWithSearchHandle, MapWithSearchProps>(
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search location..."
-              className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 outline-none"
+              aria-label="Search location"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-control bg-card text-foreground placeholder:text-muted-foreground border border-input text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
             />
 
             {suggestions.length > 0 && (
-              <div className="absolute z-50 w-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl mt-2 max-h-60 overflow-auto">
+              <div className="absolute z-50 w-full bg-popover border border-border rounded-control mt-1.5 max-h-60 overflow-auto shadow-md">
                 {suggestions.map((item) => (
-                  <div
+                  <button
                     key={item.place_id}
+                    type="button"
                     onClick={() =>
                       handleSelectPlace(item.place_id, item.description)
                     }
-                    className="px-4 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800 text-sm text-gray-900 dark:text-white"
+                    className="w-full text-left px-3.5 py-2.5 cursor-pointer hover:bg-secondary/60 text-sm text-popover-foreground transition-colors"
                   >
                     {item.description}
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
 
             {loading && (
-              <div className="absolute right-3 top-3 text-xs text-gray-400">
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                 Searching...
               </div>
             )}
           </div>
 
           {/* MAP */}
-          <div className="flex-1">
+          <div className="flex-1 min-h-0">
             <GoogleMap
               mapContainerStyle={{ width: "100%", height: "100%" }}
               center={position}
@@ -325,8 +327,8 @@ const MapWithSearch = forwardRef<MapWithSearchHandle, MapWithSearchProps>(
 
           {/* Loading location */}
           {loadingLocation && (
-            <div className="text-center text-sm text-blue-400 animate-pulse">
-              📡 Getting precise GPS signal...
+            <div className="text-center text-sm text-primary animate-pulse">
+              Getting precise GPS signal...
             </div>
           )}
         </div>

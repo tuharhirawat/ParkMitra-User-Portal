@@ -4,6 +4,7 @@ import HostListingPage from "@/components/host-listing/HostListingPage";
 import HostOnboardingModal from "@/components/host-listing/HostOnboardingModal";
 import HostSpaceListingsSummaryDashboard from "@/components/host-listing/HostSpaceListingsSummaryDashboard";
 import { HostSpacesListingsCount } from "@/types/hostSpaceListings";
+import { Button } from "@/components/ui/button";
 import api from "@/services/api";
 
 const HostSpaceListingsDashboard = () => {
@@ -68,7 +69,24 @@ const HostSpaceListingsDashboard = () => {
   }, [user]);
 
   if (authLoading || checkingListings) {
-    return null;
+    return (
+      <div
+        className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10 min-h-[70vh] space-y-6"
+        aria-busy="true"
+        aria-label="Loading your space listings"
+      >
+        <div className="h-4 w-24 rounded-sm skeleton-shimmer" />
+        <div className="space-y-2">
+          <div className="h-8 w-64 rounded-sm skeleton-shimmer" />
+          <div className="h-4 w-96 max-w-full rounded-sm skeleton-shimmer" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="h-[148px] rounded-card border border-border skeleton-shimmer" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (!user?.isHost) {
@@ -82,9 +100,12 @@ const HostSpaceListingsDashboard = () => {
 
   if (listingsError) {
     return (
-      <div className="flex min-h-[300px] items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-lg font-semibold">
+      <div className="mx-auto max-w-[600px] px-4 py-16">
+        <div
+          role="alert"
+          className="rounded-card border border-danger-border bg-danger-surface p-6 sm:p-8 text-center"
+        >
+          <h2 className="font-display text-lg font-semibold text-foreground">
             Unable to load your listings
           </h2>
 
@@ -92,13 +113,14 @@ const HostSpaceListingsDashboard = () => {
             {listingsError}
           </p>
 
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => window.location.reload()}
-            className="mt-4 rounded-md px-4 py-2 text-sm font-medium"
+            className="mt-5 min-h-[44px] sm:min-h-[40px] bg-card"
           >
             Try Again
-          </button>
+          </Button>
         </div>
       </div>
     );

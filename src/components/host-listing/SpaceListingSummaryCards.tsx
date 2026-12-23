@@ -18,10 +18,10 @@ const SpaceListingSummaryCards = ({
   onCancel,
 }: SpaceListingSummaryCardsProps) => {
   return (
-    <Card className="w-full">
-      <CardContent className="p-4 sm:p-6">
+    <Card className="w-full rounded-card border-border bg-card">
+      <CardContent className="p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-28 md:w-32 h-40 sm:h-24 md:h-28 rounded-md overflow-hidden border border-border bg-muted shrink-0">
+          <div className="w-full sm:w-36 aspect-[4/3] sm:aspect-auto sm:h-28 rounded-media overflow-hidden border border-border bg-muted shrink-0">
             {space.imageUrl ? (
               <img
                 src={space.imageUrl}
@@ -29,30 +29,34 @@ const SpaceListingSummaryCards = ({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full" >
+              <div className="w-full h-full">
                 <NoImagePlaceholder />
               </div>
             )}
           </div>
 
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-base sm:text-lg mb-2 break-words">{space.title}</h3>
+          <div className="flex-1 min-w-0 flex flex-col justify-between">
+            <div>
+              <h3 className="font-display font-semibold text-base sm:text-lg text-foreground mb-1 break-words">
+                {space.title}
+              </h3>
 
-            <p className="text-muted-foreground text-sm break-words">
-              {space.address}
-              {space.city ? `, ${space.city}` : ""}
-            </p>
+              <p className="text-muted-foreground text-sm break-words leading-relaxed">
+                {space.address}
+                {space.city ? `, ${space.city}` : ""}
+              </p>
+            </div>
 
             {status === "rejected" && space.rejectionReason && (
-              <div className="mt-4">
-                <div className="text-sm mb-4 break-words">
-                  <span className="font-medium">Reason:</span>{" "}
+              <div className="mt-4 space-y-3">
+                <div className="rounded-control border border-danger-border bg-danger-surface px-3.5 py-2.5 text-sm text-foreground break-words">
+                  <span className="font-semibold text-danger">Reason:</span>{" "}
                   {space.rejectionReason}
                 </div>
 
                 {onReapply && (
                   <Button
-                    className="w-full sm:w-auto"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
                     onClick={() => onReapply(space)}
                   >
                     Reapply
@@ -62,13 +66,13 @@ const SpaceListingSummaryCards = ({
             )}
 
             {status === "pending" && onCancel && (
-              <div className="mt-5 pt-4 border-t border-border flex justify-end">
+              <div className="mt-4 pt-3 border-t border-border flex justify-end">
                 <Button
                   variant="outline"
-                  className="w-full sm:w-auto text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] text-danger border-danger-border hover:bg-danger-surface hover:text-danger"
                   onClick={() => onCancel(space)}
                 >
-                  <Trash2 className="w-4 h-4 mr-2" />
+                  <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
                   Cancel Listing
                 </Button>
               </div>

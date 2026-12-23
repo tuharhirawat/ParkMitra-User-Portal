@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { hasEmailAuth, isAuthProviderEnabled } from "@/config/authConfig";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
@@ -24,16 +24,15 @@ const AuthRequiredModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[92vw] max-w-[460px] rounded-dialog p-6 sm:p-7 mx-auto space-y-2">
+      <DialogContent className="w-[92vw] max-w-[440px] rounded-dialog border border-border bg-card p-6 sm:p-7 mx-auto space-y-2">
         <DialogHeader className="text-center sm:text-center space-y-1.5">
-          <DialogTitle className="font-display text-lg sm:text-xl font-semibold text-center">
+          <DialogTitle className="font-display text-lg sm:text-xl font-semibold text-foreground text-center">
             {title}
           </DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground text-center leading-relaxed">
+            {description}
+          </DialogDescription>
         </DialogHeader>
-
-        <p className="text-sm text-muted-foreground text-center leading-relaxed">
-          {description}
-        </p>
 
         <div className="space-y-3 pt-2">
           {hasEmailAuth() && (

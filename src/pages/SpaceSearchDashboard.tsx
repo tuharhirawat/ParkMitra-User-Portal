@@ -205,6 +205,18 @@ const SpaceSearchDashboard = () => {
   });
 
   const spaces = data?.items ?? [];
+  const authoritativeTotalPages =
+    data && data.totalCount > 0 ? Math.max(1, data.totalPages || 1) : null;
+  const isOutOfRange =
+    !isLoading &&
+    !isError &&
+    authoritativeTotalPages !== null &&
+    page > authoritativeTotalPages;
+
+  useEffect(() => {
+    if (!isOutOfRange || authoritativeTotalPages === null) return;
+    updateUrlParams({ page: authoritativeTotalPages }, { replace: true });
+  }, [isOutOfRange, authoritativeTotalPages, updateUrlParams]);
 
   useEffect(() => {
     if (isLoading || !data) return;
@@ -469,7 +481,7 @@ const SpaceSearchDashboard = () => {
               Failed to load parking spaces.
             </p>
           </div>
-        ) : isLoading ? (
+        ) : isLoading || isOutOfRange ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
             {Array.from({ length: 6 }).map((_, index) => (
               <ParkingCardSkeleton key={index} />

@@ -200,7 +200,7 @@ const HostDashboardSpaceOverview = ({
         value={activeSection}
         onValueChange={(value) => setActiveSection(resolveSpaceSection(value))}
       >
-        <TabsList className="w-full justify-start overflow-x-auto flex-nowrap h-auto p-0 bg-transparent rounded-none border-b border-border gap-0.5">
+        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden flex-nowrap h-auto p-0 bg-transparent rounded-none border-b border-border gap-0.5">
           {SECTIONS.map((s) => {
             const isSelected = activeSection === s.id;
             return (
@@ -209,7 +209,7 @@ const HostDashboardSpaceOverview = ({
                 value={s.id}
                 className={cn(
                   "relative whitespace-nowrap shrink-0 min-h-[44px] px-3.5 py-2.5 rounded-none bg-transparent text-sm font-medium transition-colors [transition-duration:200ms] ease-oxford",
-                  "data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+                  "data-[state=active]:bg-transparent data-[state=active]:shadow-none focus-visible:ring-inset",
                   "text-muted-foreground hover:text-foreground data-[state=active]:text-primary data-[state=active]:font-semibold",
                 )}
               >
@@ -219,7 +219,7 @@ const HostDashboardSpaceOverview = ({
                     layoutId="host-space-tab-underline"
                     transition={sectionUnderlineTransition}
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-primary"
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-primary"
                   />
                 )}
               </TabsTrigger>

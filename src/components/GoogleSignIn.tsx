@@ -51,7 +51,7 @@ export const GoogleSignIn = ({
     <Button
       variant="outline"
       type="button"
-      className="w-full font-medium"
+      className="w-full min-h-[44px] rounded-control font-medium"
       onClick={handleGoogleSignIn}
       disabled={loading}
     >

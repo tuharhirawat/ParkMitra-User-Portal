@@ -95,14 +95,18 @@ const LoginPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-12 h-12 rounded-xl hero-gradient flex items-center justify-center mb-4">
-            <Car className="w-6 h-6 text-primary-foreground" />
+    <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-10">
+      <Card className="w-full max-w-[440px] rounded-card border-border bg-card">
+        <CardHeader className="text-center pb-5">
+          <div className="mx-auto w-11 h-11 rounded-media bg-primary flex items-center justify-center mb-3.5">
+            <Car className="w-5 h-5 text-primary-foreground" aria-hidden="true" />
           </div>
-          <CardTitle className="font-display text-2xl">Welcome Back</CardTitle>
-          <CardDescription>Log in to your Park Mitra account</CardDescription>
+          <CardTitle className="font-display text-[26px] font-semibold tracking-tight text-foreground">
+            Welcome Back
+          </CardTitle>
+          <CardDescription className="text-sm text-muted-foreground">
+            Log in to your Park Mitra account
+          </CardDescription>
         </CardHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -121,7 +125,12 @@ const LoginPage = () => {
                       <FormItem>
                         <FormLabel>Email</FormLabel>
                         <FormControl>
-                          <Input type="email" placeholder="you@example.com" {...field} />
+                          <Input
+                            type="email"
+                            placeholder="you@example.com"
+                            className="min-h-[44px] rounded-control text-base sm:text-sm"
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -138,14 +147,16 @@ const LoginPage = () => {
                             <Input
                               type={showPassword ? "text" : "password"}
                               placeholder="••••••••"
+                              className="min-h-[44px] pr-12 rounded-control text-base sm:text-sm"
                               {...field}
                             />
                             <button
                               type="button"
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                              aria-label={showPassword ? "Hide password" : "Show password"}
+                              className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-control text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               onClick={() => setShowPassword(!showPassword)}
                             >
-                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                              {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                             </button>
                           </div>
                         </FormControl>
@@ -158,7 +169,7 @@ const LoginPage = () => {
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
               {hasEmailAuth() && (
-                <Button type="submit" className="w-full" disabled={loading}>
+                <Button type="submit" className="w-full min-h-[44px] rounded-control" disabled={loading}>
                   {loading ? "Logging in..." : "Log In"}
                 </Button>
               )}
@@ -166,13 +177,13 @@ const LoginPage = () => {
               {isAuthProviderEnabled("google") && (
                 <>
                   {hasEmailAuth() && (
-                    <div className="relative w-full py-2">
+                    <div className="relative w-full py-1">
                       <div className="absolute inset-0 flex items-center">
                         <Separator className="w-full" />
                       </div>
 
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-background px-2 text-muted-foreground">
+                      <div className="relative flex justify-center text-xs uppercase tracking-wide">
+                        <span className="bg-card px-2.5 text-muted-foreground">
                           Or continue with
                         </span>
                       </div>
