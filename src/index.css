@@ -199,6 +199,24 @@
   }
 }
 
+@keyframes pm-wave-drift-front {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-760px, 0, 0);
+  }
+}
+
+@keyframes pm-wave-drift-back {
+  0% {
+    transform: translate3d(-760px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @layer utilities {
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-brass-readable;
