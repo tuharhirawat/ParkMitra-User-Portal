@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Car, Bike, Loader2, Plus } from "lucide-react";
+import { Car, Bike, Loader2, Plus, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
@@ -13,34 +13,135 @@ interface SlotManagementDialogProps {
   spaceId?: string;
   spaceTitle?: string;
   slots: ParkingSlot[];
+  slotsStale?: boolean;
+  refreshingSlots?: boolean;
+  onRefresh?: () => Promise<boolean>;
   onClose: () => void;
-  onChanged: () => void; // parent refetches after any add/toggle/delete
+  onChanged: () => Promise<boolean | void> | boolean | void; // parent refetches after any add/toggle/delete
+  returnFocusRef?: RefObject<HTMLButtonElement | null>;
 }
 
-const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onChanged }: SlotManagementDialogProps) => {
+type PendingSlotAction =
+  | { type: "add" }
+  | { type: "toggle"; slotId: string }
+  | { type: "refresh" }
+  | null;
+
+const SlotManagementDialog = ({
+  open,
+  spaceId,
+  spaceTitle,
+  slots,
+  slotsStale = false,
+  refreshingSlots = false,
+  onRefresh,
+  onClose,
+  onChanged,
+  returnFocusRef,
+}: SlotManagementDialogProps) => {
   const [newSlotType, setNewSlotType] = useState("car");
-  const [addingSlot, setAddingSlot] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingSlotAction>(null);
+  const [localStale, setLocalStale] = useState(false);
+  const [staleReason, setStaleReason] = useState<"add" | "toggle" | null>(null);
+  const operationInFlightRef = useRef(false);
+
+  const isStale = slotsStale || localStale;
+  const controlsLocked = pendingAction !== null || isStale || refreshingSlots;
+
+  useEffect(() => {
+    setLocalStale(false);
+    setStaleReason(null);
+  }, [spaceId]);
+
+  useEffect(() => {
+    if (!slotsStale && !localStale) {
+      setStaleReason(null);
+    }
+  }, [slotsStale, localStale]);
+
+  const refreshAfterMutation = async (reason: "add" | "toggle"): Promise<boolean> => {
+    let refreshed = true;
+    try {
+      const result = await onChanged();
+      if (result === false) {
+        refreshed = false;
+      }
+    } catch {
+      refreshed = false;
+    }
+
+    if (!refreshed) {
+      setLocalStale(true);
+      setStaleReason(reason);
+      toast.warning(
+        reason === "add"
+          ? "Slot added, but latest availability could not be refreshed. Refresh availability before making another change."
+          : "Slot updated, but latest availability could not be refreshed. Refresh availability before making another change."
+      );
+      return false;
+    }
+
+    setLocalStale(false);
+    setStaleReason(null);
+    return true;
+  };
 
   const handleAddSlot = async () => {
-    if (!spaceId) return;
-    setAddingSlot(true);
+    if (!spaceId || operationInFlightRef.current || isStale || refreshingSlots) return;
+    operationInFlightRef.current = true;
+    setPendingAction({ type: "add" });
+
     try {
       const { data } = await api.post("/Host/slot/add", { spaceId, vehicleType: newSlotType });
-      toast.success(data.message);
-      onChanged();
+      const refreshed = await refreshAfterMutation("add");
+      if (refreshed) {
+        toast.success(data.message);
+      }
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
     } finally {
-      setAddingSlot(false);
+      operationInFlightRef.current = false;
+      setPendingAction(null);
     }
   };
 
   const handleToggleSlot = async (slotId: string) => {
+    if (operationInFlightRef.current || isStale || refreshingSlots) return;
+    operationInFlightRef.current = true;
+    setPendingAction({ type: "toggle", slotId });
+
     try {
       await api.patch(`/Host/toggle/slot/${slotId}`);
-      onChanged();
+      await refreshAfterMutation("toggle");
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
+    } finally {
+      operationInFlightRef.current = false;
+      setPendingAction(null);
+    }
+  };
+
+  const handleRetryRefresh = async () => {
+    if (operationInFlightRef.current || refreshingSlots) return;
+    operationInFlightRef.current = true;
+    setPendingAction({ type: "refresh" });
+
+    try {
+      const refreshed = onRefresh ? await onRefresh() : (await onChanged()) !== false;
+      if (refreshed) {
+        setLocalStale(false);
+        setStaleReason(null);
+        toast.success("Slot availability refreshed");
+      } else {
+        setLocalStale(true);
+        toast.warning("Could not refresh slot availability. Please try again.");
+      }
+    } catch {
+      setLocalStale(true);
+      toast.warning("Could not refresh slot availability. Please try again.");
+    } finally {
+      operationInFlightRef.current = false;
+      setPendingAction(null);
     }
   };
 
@@ -99,11 +200,15 @@ const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onCha
                 <Button
                   variant="outline"
                   size="sm"
-                  className="min-h-[36px] sm:min-h-[32px] px-2.5 text-xs rounded-control"
+                  className="min-h-[36px] sm:min-h-[32px] px-2.5 text-xs rounded-control gap-1.5"
+                  disabled={controlsLocked}
                   onClick={() => handleToggleSlot(slot.id)}
                   aria-label={`${slot.isActive ? "Disable" : "Enable"} slot ${slot.label}`}
                 >
-                  {slot.isActive ? "Disable" : "Enable"}
+                  {pendingAction?.type === "toggle" && pendingAction.slotId === slot.id && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>{slot.isActive ? "Disable" : "Enable"}</span>
                 </Button>
 
                 {/* Deletion button temporarily disabled */}
@@ -118,9 +223,20 @@ const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onCha
     );
   };
 
+  const isAddingSlot = pendingAction?.type === "add";
+  const isRefreshing = pendingAction?.type === "refresh" || refreshingSlots;
+
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="w-[calc(100%-1rem)] max-w-lg rounded-dialog border border-border bg-card p-5 sm:p-6">
+      <DialogContent
+        className="w-[calc(100%-1rem)] max-w-lg rounded-dialog border border-border bg-card p-5 sm:p-6"
+        onCloseAutoFocus={(e) => {
+          if (returnFocusRef?.current) {
+            e.preventDefault();
+            returnFocusRef.current.focus();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="font-display text-lg font-semibold text-foreground">
             Manage Slots — {spaceTitle}
@@ -130,6 +246,34 @@ const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onCha
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
+          {isStale && (
+            <div
+              role="alert"
+              className="rounded-control border border-warning-border bg-warning-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm text-foreground"
+            >
+              <p className="text-xs sm:text-sm leading-relaxed">
+                {staleReason === "add"
+                  ? "Slot was added, but latest availability could not be refreshed. Controls are paused until updated data loads."
+                  : "Slot change was saved, but latest availability could not be refreshed. Controls are paused until updated data loads."}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isRefreshing}
+                onClick={handleRetryRefresh}
+                className="min-h-[36px] shrink-0 rounded-control gap-1.5"
+              >
+                {isRefreshing ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>Refresh Availability</span>
+              </Button>
+            </div>
+          )}
+
           {slots.length > 0 ? (
             <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
               {renderSlotGroup("Car", <Car className="w-3.5 h-3.5 text-primary" aria-hidden="true" />, carSlots)}
@@ -147,7 +291,7 @@ const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onCha
               <label htmlFor="new-slot-type" className="text-xs font-medium text-foreground block mb-1.5">
                 New Slot Type
               </label>
-              <Select value={newSlotType} onValueChange={setNewSlotType}>
+              <Select value={newSlotType} onValueChange={setNewSlotType} disabled={controlsLocked}>
                 <SelectTrigger id="new-slot-type" className="min-h-[44px] sm:min-h-[40px] rounded-control">
                   <SelectValue />
                 </SelectTrigger>
@@ -158,12 +302,12 @@ const SlotManagementDialog = ({ open, spaceId, spaceTitle, slots, onClose, onCha
               </Select>
             </div>
             <Button
-              disabled={addingSlot}
+              disabled={controlsLocked}
               onClick={handleAddSlot}
               aria-label="Add slot"
               className="min-h-[44px] sm:min-h-[40px] px-4 rounded-control gap-1.5"
             >
-              {addingSlot ? (
+              {isAddingSlot ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Plus className="w-4 h-4" aria-hidden="true" />

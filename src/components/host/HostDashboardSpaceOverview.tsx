@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -62,6 +62,14 @@ const HostDashboardSpaceOverview = ({
   const [available, setAvailable] = useState(space.available);
   const [togglingAvailability, setTogglingAvailability] = useState(false);
   const [slots, setSlots] = useState<ParkingSlot[]>([]);
+  const [slotsStale, setSlotsStale] = useState(false);
+  const [refreshingSlots, setRefreshingSlots] = useState(false);
+  const slotsRequestSeqRef = useRef(0);
+  const activeSpaceIdRef = useRef(space.id);
+  const editDetailsButtonRef = useRef<HTMLButtonElement>(null);
+  const editSlotsButtonRef = useRef<HTMLButtonElement>(null);
+
+  activeSpaceIdRef.current = space.id;
 
   useEffect(() => {
     setAvailable(space.available);
@@ -73,21 +81,64 @@ const HostDashboardSpaceOverview = ({
     }
   }, [initialSection]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const fetchSlots = useCallback(async (options?: { preserveOnError?: boolean }): Promise<boolean> => {
+    const requestSpaceId = space.id;
+    const requestSeq = ++slotsRequestSeqRef.current;
+    const preserveOnError = options?.preserveOnError ?? false;
+    setRefreshingSlots(true);
 
-    api.get(`/ParkingSpace/host/${space.id}/slots`)
-      .then(({ data }) => {
-        if (!cancelled) setSlots(data);
-      })
-      .catch(() => {
-        if (!cancelled) setSlots([]);
-      });
+    try {
+      const { data } = await api.get(`/ParkingSpace/host/${requestSpaceId}/slots`);
+      if (
+        slotsRequestSeqRef.current === requestSeq &&
+        activeSpaceIdRef.current === requestSpaceId
+      ) {
+        setSlots(data);
+        setSlotsStale(false);
+      }
+      return true;
+    } catch {
+      if (
+        slotsRequestSeqRef.current === requestSeq &&
+        activeSpaceIdRef.current === requestSpaceId
+      ) {
+        if (preserveOnError) {
+          setSlotsStale(true);
+        } else {
+          setSlots([]);
+          setSlotsStale(false);
+        }
+      }
+      return false;
+    } finally {
+      if (
+        slotsRequestSeqRef.current === requestSeq &&
+        activeSpaceIdRef.current === requestSpaceId
+      ) {
+        setRefreshingSlots(false);
+      }
+    }
+  }, [space.id]);
+
+  useEffect(() => {
+    setSlots([]);
+    setSlotsStale(false);
+    void fetchSlots({ preserveOnError: false });
 
     return () => {
-      cancelled = true;
+      slotsRequestSeqRef.current += 1;
     };
-  }, [space.id]);
+  }, [space.id, fetchSlots]);
+
+  const handleSlotsChanged = useCallback(async (): Promise<boolean> => {
+    const refreshed = await fetchSlots({ preserveOnError: true });
+    onChanged();
+    return refreshed;
+  }, [fetchSlots, onChanged]);
+
+  const handleRefreshSlots = useCallback((): Promise<boolean> => {
+    return fetchSlots({ preserveOnError: true });
+  }, [fetchSlots]);
 
   // Fixed: compare normalized vehicle types instead of exact-casing strings,
   // so real slots no longer show up as "0 car · 0 bike".
@@ -235,6 +286,8 @@ const HostDashboardSpaceOverview = ({
             bikeSlots={bikeSlots}
             onEdit={() => setEditingSpace(space)}
             onEditSlots={() => setManagingSlotsOpen(true)}
+            editButtonRef={editDetailsButtonRef}
+            editSlotsButtonRef={editSlotsButtonRef}
           />
         </TabsContent>
 
@@ -280,8 +333,12 @@ const HostDashboardSpaceOverview = ({
         spaceId={space.id}
         spaceTitle={space.title}
         slots={slots}
+        slotsStale={slotsStale}
+        refreshingSlots={refreshingSlots}
+        onRefresh={handleRefreshSlots}
         onClose={() => setManagingSlotsOpen(false)}
-        onChanged={onChanged}
+        onChanged={handleSlotsChanged}
+        returnFocusRef={editSlotsButtonRef}
       />
 
       <EditSpaceDialog
@@ -290,7 +347,9 @@ const HostDashboardSpaceOverview = ({
         onSaved={() => {
           setEditingSpace(null);
           onChanged();
-        }} />
+        }}
+        returnFocusRef={editDetailsButtonRef}
+      />
     </div>
   );
 };

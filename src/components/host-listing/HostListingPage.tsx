@@ -213,14 +213,19 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
     }
 
     setLocation(pendingLocation);
-    form.setValue("address", pendingLocation.address);
+    form.setValue("address", pendingLocation.address, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
     closeMapModal();
     toast.success("Location selected");
   };
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (images.length + files.length > 5) {
+    e.target.value = "";
+    if (!files.length) return;
+    if (existingImages.length + images.length + files.length > 5) {
       toast.error("Maximum 5 images allowed");
       return;
     }
@@ -310,6 +315,11 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
     if (!location.lat || !location.lng) {
       toast.error("Please select location on map");
       setSubmitting(false);
+      return;
+    }
+
+    if (existingImages.length + images.length > 5) {
+      toast.error("Maximum 5 images allowed");
       return;
     }
 
@@ -614,7 +624,7 @@ const HostListingPage = ({ editSpace }: HostListingPageProps) => {
                     </button>
                   </div>
                 ))}
-                {images.length < 5 && (
+                {existingImages.length + images.length < 5 && (
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}

@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import api, { getErrorMessage } from "@/services/api";
 import { featureOptions } from "@/lib/hostDashboardHelpers";
@@ -13,9 +13,10 @@ interface EditSpaceDialogProps {
   space: Space | null;
   onClose: () => void;
   onSaved: () => void;
+  returnFocusRef?: RefObject<HTMLButtonElement | null>;
 }
 
-const EditSpaceDialog = ({ space, onClose, onSaved }: EditSpaceDialogProps) => {
+const EditSpaceDialog = ({ space, onClose, onSaved, returnFocusRef }: EditSpaceDialogProps) => {
   const [editingSpace, setEditingSpace] = useState<Space | null>(space);
   const [fieldErrors, setFieldErrors] = useState<{
     title?: string;
@@ -192,11 +193,24 @@ const EditSpaceDialog = ({ space, onClose, onSaved }: EditSpaceDialogProps) => {
           if (!open) onClose();
         }}
       >
-        <DialogContent className="w-[calc(100%-1rem)] max-w-[700px] max-h-[85dvh] p-0 overflow-hidden flex flex-col rounded-dialog border border-border bg-card">
+        <DialogContent
+          className="w-[calc(100%-1rem)] max-w-[700px] max-h-[85dvh] p-0 overflow-hidden flex flex-col rounded-dialog border border-border bg-card"
+          onCloseAutoFocus={(e) => {
+            if (returnFocusRef?.current) {
+              e.preventDefault();
+              returnFocusRef.current.focus();
+            }
+          }}
+        >
           <DialogHeader className="px-5 pt-5 pb-4 border-b border-border">
             <DialogTitle className="font-display text-lg font-semibold text-foreground">
               {dialogTitle}
             </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              {isReadOnlyView
+                ? "Review submitted details for this pending listing."
+                : "Update your listing details, rates, and amenities."}
+            </DialogDescription>
           </DialogHeader>
 
           {editingSpace && (

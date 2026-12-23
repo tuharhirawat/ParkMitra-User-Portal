@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { Pencil, ParkingCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,10 +10,18 @@ interface HostSpaceOverviewTabProps {
   bikeSlots: ParkingSlot[];
   onEdit: () => void;
   onEditSlots: () => void;
+  editButtonRef?: RefObject<HTMLButtonElement | null>;
+  editSlotsButtonRef?: RefObject<HTMLButtonElement | null>;
 }
 
 const HostSpaceOverviewTab = ({
-  space, carSlots, bikeSlots, onEdit, onEditSlots
+  space,
+  carSlots,
+  bikeSlots,
+  onEdit,
+  onEditSlots,
+  editButtonRef,
+  editSlotsButtonRef,
 }: HostSpaceOverviewTabProps) => {
   return (
     <div className="bg-card border border-border rounded-card p-4 sm:p-6 space-y-5">
@@ -29,6 +38,7 @@ const HostSpaceOverviewTab = ({
 
         <div className="flex flex-wrap sm:flex-col gap-2 shrink-0">
           <Button
+            ref={editButtonRef}
             size="sm"
             variant="outline"
             className="gap-1.5 min-h-[44px] sm:min-h-[38px]"
@@ -39,6 +49,7 @@ const HostSpaceOverviewTab = ({
           </Button>
 
           <Button
+            ref={editSlotsButtonRef}
             size="sm"
             variant="outline"
             className="gap-1.5 min-h-[44px] sm:min-h-[38px]"

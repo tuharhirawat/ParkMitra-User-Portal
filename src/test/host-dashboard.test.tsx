@@ -18,10 +18,27 @@ import type { Space, SpaceCardData } from "@/types/host";
 import type { HostPayoutSettlement } from "@/types/hostPayout";
 
 const apiGetMock = vi.fn();
+const apiPostMock = vi.fn();
+const apiPatchMock = vi.fn();
+const toastSuccessMock = vi.fn();
+const toastErrorMock = vi.fn();
+const toastWarningMock = vi.fn();
+const toastInfoMock = vi.fn();
+
+vi.mock("sonner", () => ({
+  toast: {
+    success: (...args: unknown[]) => toastSuccessMock(...args),
+    error: (...args: unknown[]) => toastErrorMock(...args),
+    warning: (...args: unknown[]) => toastWarningMock(...args),
+    info: (...args: unknown[]) => toastInfoMock(...args),
+  },
+}));
 
 vi.mock("@/services/api", () => ({
   default: {
     get: (...args: unknown[]) => apiGetMock(...args),
+    post: (...args: unknown[]) => apiPostMock(...args),
+    patch: (...args: unknown[]) => apiPatchMock(...args),
   },
   getErrorMessage: (err: unknown) =>
     err instanceof Error ? err.message : "Something went wrong. Please try again.",
@@ -605,5 +622,318 @@ describe("B06: Host Dashboard components & states", () => {
     expect(spaceTabList.className).toContain("overflow-y-hidden");
     expect(spaceTabList.innerHTML).not.toContain("bottom-[-1px]");
     expect(spaceTabList.innerHTML).toContain("focus-visible:ring-inset");
+  });
+
+  it("PM-QA-14: refreshes slot state and overview counts immediately after disable, enable, and add without closing modal", async () => {
+    let currentSlots = [
+      { id: "c1", spaceId: sampleSpace.id, label: "C-1", vehicleType: "car", isActive: true },
+      { id: "c2", spaceId: sampleSpace.id, label: "C-2", vehicleType: "car", isActive: true },
+      { id: "b1", spaceId: sampleSpace.id, label: "B-1", vehicleType: "bike", isActive: true },
+    ];
+
+    apiGetMock.mockImplementation((url: string) => {
+      if (url.includes("/slots")) {
+        return Promise.resolve({ data: currentSlots });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    apiPatchMock.mockImplementation((url: string) => {
+      if (url === "/Host/toggle/slot/c1") {
+        currentSlots = currentSlots.map((slot) =>
+          slot.id === "c1" ? { ...slot, isActive: !slot.isActive } : slot
+        );
+      }
+      return Promise.resolve({ data: { success: true } });
+    });
+
+    apiPostMock.mockImplementation((url: string) => {
+      if (url === "/Host/slot/add") {
+        currentSlots = [
+          ...currentSlots,
+          { id: "c3", spaceId: sampleSpace.id, label: "C-3", vehicleType: "car", isActive: true },
+        ];
+      }
+      return Promise.resolve({ data: { message: "Slot added successfully" } });
+    });
+
+    const parentOnChanged = vi.fn();
+    render(
+      <TooltipProvider>
+        <HostDashboardSpaceOverview
+          space={sampleSpace}
+          onBack={vi.fn()}
+          onChanged={parentOnChanged}
+        />
+      </TooltipProvider>,
+    );
+
+    const carCountDd = () => screen.getByText("Available Car slots").nextElementSibling;
+    await waitFor(() => expect(carCountDd()).toHaveTextContent("2"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Slots" }));
+    expect(await screen.findByText("Manage Slots — Anna Salai Covered Bay")).toBeInTheDocument();
+
+    // Disable C-1
+    fireEvent.click(screen.getByRole("button", { name: "Disable slot C-1" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Enable slot C-1" })).toBeInTheDocument();
+      expect(screen.getByText("Inactive")).toBeInTheDocument();
+      expect(carCountDd()).toHaveTextContent("1");
+    });
+    expect(screen.getByText("Manage Slots — Anna Salai Covered Bay")).toBeInTheDocument();
+
+    // Enable C-1
+    fireEvent.click(screen.getByRole("button", { name: "Enable slot C-1" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Disable slot C-1" })).toBeInTheDocument();
+      expect(screen.queryByText("Inactive")).toBeNull();
+      expect(carCountDd()).toHaveTextContent("2");
+    });
+
+    // Add slot C-3
+    fireEvent.click(screen.getByRole("button", { name: "Add slot" }));
+    await waitFor(() => {
+      expect(screen.getByText("C-3")).toBeInTheDocument();
+      expect(carCountDd()).toHaveTextContent("3");
+    });
+    expect(toastSuccessMock).toHaveBeenCalledWith("Slot added successfully");
+    expect(parentOnChanged).toHaveBeenCalledTimes(3);
+  });
+
+  it("PM-QA-14: distinguishes failed mutation from failed post-mutation refresh and locks stale controls until recovered", async () => {
+    let currentSlots = [
+      { id: "c1", spaceId: sampleSpace.id, label: "C-1", vehicleType: "car", isActive: true },
+      { id: "c2", spaceId: sampleSpace.id, label: "C-2", vehicleType: "car", isActive: true },
+    ];
+    let slotGetCount = 0;
+
+    apiGetMock.mockImplementation((url: string) => {
+      if (url.includes("/slots")) {
+        slotGetCount += 1;
+        if (slotGetCount === 2) {
+          return Promise.reject(new Error("Network timeout"));
+        }
+        return Promise.resolve({ data: currentSlots });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    // First toggle fails at mutation layer
+    apiPatchMock.mockRejectedValueOnce(new Error("Slot has an active booking"));
+
+    render(
+      <TooltipProvider>
+        <HostDashboardSpaceOverview
+          space={sampleSpace}
+          onBack={vi.fn()}
+          onChanged={vi.fn()}
+        />
+      </TooltipProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Slots" }));
+    await screen.findByText("C-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Disable slot C-1" }));
+    await waitFor(() => {
+      expect(toastErrorMock).toHaveBeenCalledWith("Slot has an active booking");
+    });
+    expect(toastWarningMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Refresh Availability" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Disable slot C-1" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Disable slot C-2" })).toBeEnabled();
+
+    // Second toggle succeeds on server, but authoritative refresh fails
+    toastErrorMock.mockClear();
+    apiPatchMock.mockImplementationOnce(() => {
+      currentSlots = currentSlots.map((slot) =>
+        slot.id === "c1" ? { ...slot, isActive: false } : slot
+      );
+      return Promise.resolve({ data: { success: true } });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Disable slot C-1" }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/could not be refreshed/i);
+    });
+    expect(toastErrorMock).not.toHaveBeenCalled();
+    expect(toastWarningMock).toHaveBeenCalledWith(expect.stringMatching(/could not be refreshed/i));
+
+    // Last confirmed state preserved, and all mutating controls locked
+    expect(screen.getByText("C-1")).toBeInTheDocument();
+    expect(screen.getAllByText("Active")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Disable slot C-1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Disable slot C-2" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add slot" })).toBeDisabled();
+
+    // Attempting clicks while stale does not issue additional writes
+    fireEvent.click(screen.getByRole("button", { name: "Disable slot C-1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add slot" }));
+    expect(apiPatchMock).toHaveBeenCalledTimes(2);
+    expect(apiPostMock).not.toHaveBeenCalled();
+
+    // Explicit refresh retrieves authoritative data and restores controls
+    fireEvent.click(screen.getByRole("button", { name: "Refresh Availability" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Refresh Availability" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Enable slot C-1" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Disable slot C-2" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Add slot" })).toBeEnabled();
+      expect(screen.getByText("Inactive")).toBeInTheDocument();
+    });
+    expect(toastSuccessMock).toHaveBeenCalledWith("Slot availability refreshed");
+  });
+
+  it("PM-QA-14: shows add-refresh warning instead of misleading error or success toast when add succeeds but refresh fails", async () => {
+    let slotGetCount = 0;
+    const baseSlots = [
+      { id: "c1", spaceId: sampleSpace.id, label: "C-1", vehicleType: "car", isActive: true },
+    ];
+
+    apiGetMock.mockImplementation((url: string) => {
+      if (url.includes("/slots")) {
+        slotGetCount += 1;
+        if (slotGetCount === 2) return Promise.reject(new Error("Refresh failed"));
+        return Promise.resolve({
+          data: slotGetCount >= 3
+            ? [...baseSlots, { id: "c2", spaceId: sampleSpace.id, label: "C-2", vehicleType: "car", isActive: true }]
+            : baseSlots,
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    apiPostMock.mockResolvedValueOnce({ data: { message: "Slot added" } });
+
+    render(
+      <TooltipProvider>
+        <HostDashboardSpaceOverview space={sampleSpace} onBack={vi.fn()} onChanged={vi.fn()} />
+      </TooltipProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Slots" }));
+    await screen.findByText("C-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add slot" }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/slot was added, but latest availability could not be refreshed/i);
+    });
+    expect(toastErrorMock).not.toHaveBeenCalled();
+    expect(toastSuccessMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Add slot" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Disable slot C-1" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh Availability" }));
+    await waitFor(() => {
+      expect(screen.getByText("C-2")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add slot" })).toBeEnabled();
+    });
+  });
+
+  it("PM-QA-14: serializes slot mutations to prevent rapid duplicate toggles, cross-slot races, and concurrent adds", async () => {
+    let resolvePatch!: () => void;
+    const patchPromise = new Promise<{ data: { success: boolean } }>((resolve) => {
+      resolvePatch = () => resolve({ data: { success: true } });
+    });
+
+    apiGetMock.mockResolvedValue({
+      data: [
+        { id: "c1", spaceId: sampleSpace.id, label: "C-1", vehicleType: "car", isActive: true },
+        { id: "c2", spaceId: sampleSpace.id, label: "C-2", vehicleType: "car", isActive: true },
+      ],
+    });
+    apiPatchMock.mockReturnValueOnce(patchPromise);
+
+    render(
+      <TooltipProvider>
+        <HostDashboardSpaceOverview space={sampleSpace} onBack={vi.fn()} onChanged={vi.fn()} />
+      </TooltipProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Slots" }));
+    await screen.findByText("C-1");
+
+    const disableC1 = screen.getByRole("button", { name: "Disable slot C-1" });
+    const disableC2 = screen.getByRole("button", { name: "Disable slot C-2" });
+    const addSlot = screen.getByRole("button", { name: "Add slot" });
+
+    // Rapid duplicate click + cross-slot click + add click before first promise resolves
+    fireEvent.click(disableC1);
+    fireEvent.click(disableC1);
+    fireEvent.click(disableC2);
+    fireEvent.click(addSlot);
+
+    expect(apiPatchMock).toHaveBeenCalledTimes(1);
+    expect(apiPatchMock).toHaveBeenCalledWith("/Host/toggle/slot/c1");
+    expect(apiPostMock).not.toHaveBeenCalled();
+
+    await waitFor(() => {
+      expect(disableC1).toBeDisabled();
+      expect(disableC2).toBeDisabled();
+      expect(addSlot).toBeDisabled();
+    });
+
+    resolvePatch();
+    await waitFor(() => {
+      expect(disableC1).toBeEnabled();
+      expect(disableC2).toBeEnabled();
+      expect(addSlot).toBeEnabled();
+    });
+  });
+
+  it("PM-QA-16: restores focus to Edit Slots and Edit Details buttons on Escape and close button, and renders visible Edit Space subtitle", async () => {
+    apiGetMock.mockResolvedValue({
+      data: [
+        { id: "c1", spaceId: sampleSpace.id, label: "C-1", vehicleType: "car", isActive: true },
+      ],
+    });
+
+    render(
+      <TooltipProvider>
+        <HostDashboardSpaceOverview space={sampleSpace} onBack={vi.fn()} onChanged={vi.fn()} />
+      </TooltipProvider>,
+    );
+
+    const editSlotsBtn = screen.getByRole("button", { name: "Edit Slots" });
+    const editDetailsBtn = screen.getByRole("button", { name: "Edit Details" });
+
+    // Slot dialog: Escape
+    editSlotsBtn.focus();
+    fireEvent.click(editSlotsBtn);
+    expect(await screen.findByRole("dialog", { name: /manage slots/i })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement || document.body, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(editSlotsBtn);
+    });
+
+    // Slot dialog: Close button
+    fireEvent.click(editSlotsBtn);
+    expect(await screen.findByRole("dialog", { name: /manage slots/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(editSlotsBtn);
+    });
+
+    // Edit Space dialog: accessible name, visible subtitle, Escape & Close button focus restoration
+    editDetailsBtn.focus();
+    fireEvent.click(editDetailsBtn);
+    const editDialog = await screen.findByRole("dialog", { name: "Edit Space" });
+    expect(editDialog).toHaveAccessibleDescription("Update your listing details, rates, and amenities.");
+    expect(screen.getByText("Update your listing details, rates, and amenities.")).toBeVisible();
+    fireEvent.keyDown(document.activeElement || document.body, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(editDetailsBtn);
+    });
+
+    fireEvent.click(editDetailsBtn);
+    expect(await screen.findByRole("dialog", { name: "Edit Space" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(editDetailsBtn);
+    });
   });
 });
